@@ -11,20 +11,57 @@ const root = resolve(process.env.PORTFOLIO_ROOT || fileURLToPath(new URL('../../
 const evidence = resolve(process.env.PORTFOLIO_EVIDENCE || fileURLToPath(new URL('./evidence/',import.meta.url)));
 await mkdir(evidence,{recursive:true});
 const types = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.woff2':'font/woff2','.xml':'application/xml','.ico':'image/x-icon'};
-const server = createServer(async (req,res)=>{
+const live = process.env.PORTFOLIO_URL ? new URL(process.env.PORTFOLIO_URL) : null;
+if(live&&(live.protocol!=='https:'||live.pathname!=='/'||live.username||live.password||live.search||live.hash)){
+  throw new Error('PORTFOLIO_URL must be the HTTPS origin of the public portfolio');
+}
+// Model the catch-all static headers for local CSP regression checks only.
+const staticHeaders = {};
+if(!live){
+  let catchAll=false;
+  for(const line of (await readFile(resolve(root,'_headers'),'utf8').catch(()=>'' )).split(/\r?\n/)){
+    if(line.trim()&&!/^\s/.test(line)&&!line.startsWith('#'))catchAll=line.trim()==='/*';
+    else if(catchAll){
+      const rule=line.match(/^\s+([a-z-]+):\s*(.*)$/i);
+      if(rule)staticHeaders[rule[1]]=rule[2];
+    }
+  }
+}
+const server = !live && createServer(async (req,res)=>{
   try {
     const requestPath=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
     let disk=resolve(root,'.'+requestPath);
     if(disk!==root&&!disk.startsWith(root+sep)) {res.writeHead(403).end();return;}
     if((await stat(disk)).isDirectory()) disk=resolve(disk,'index.html');
     const b=await readFile(disk);
-    res.writeHead(200,{'Content-Type':types[extname(disk)]||'application/octet-stream'}).end(b);
-  } catch {res.writeHead(404,{'Content-Type':'text/plain'}).end('Not found');}
+    res.writeHead(200,{...staticHeaders,'Content-Type':types[extname(disk)]||'application/octet-stream'}).end(b);
+  } catch {
+    const errorPage=await readFile(resolve(root,'404.html')).catch(()=>null);
+    res.writeHead(404,{...staticHeaders,'Content-Type':errorPage?'text/html':'text/plain'}).end(errorPage||'Not found');
+  }
 });
-await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const origin='http://127.0.0.1:'+server.address().port;
+if(server)await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const origin=live?.origin||'http://127.0.0.1:'+server.address().port;
+const expectPagesHeaders=process.env.REQUIRE_PAGES_HEADERS==='1';
+if(expectPagesHeaders&&!live)throw new Error('REQUIRE_PAGES_HEADERS needs PORTFOLIO_URL');
+async function waitForRevision(){
+  const expected=process.env.EXPECT_DEPLOYMENT_SHA;
+  if(!expected)return;
+  if(!live||!(/^[a-f0-9]{40}$/i).test(expected))throw new Error('Expected a full deployed commit SHA and PORTFOLIO_URL');
+  const deadline=Date.now()+180000;
+  do {
+    const marker=new URL('/deployment.json',origin);
+    marker.searchParams.set('verify',expected+'-'+Date.now());
+    try {
+      const response=await fetch(marker,{cache:'no-store',signal:AbortSignal.timeout(10000),redirect:'error'});
+      if(response.ok&&(await response.json()).commit===expected)return;
+    }catch{/* Deployment may still be pending. */}
+    await new Promise(r=>setTimeout(r,6000));
+  } while(Date.now()<deadline);
+  throw new Error('Cloudflare has not exposed deployment.json for '+expected);
+}
 let browser;
-const result={origin,root,passed:[],failed:[],skipped:[]};
+const result={origin,root,passed:[],failed:[],skipped:[],viewportObservations:[]};
 const definitions=[
  ['Olist','/dashboards/ecommerce.html', /Olist|e-commerce/i],
  ['Airbnb','/dashboards/airbnb.html', /Airbnb|Seattle/i],
@@ -41,13 +78,26 @@ async function withPage(width,height,fn) {
   const page=await context.newPage();const errors=[];const failedRequests=[];
   page.on('pageerror', e=>errors.push(e.message));
   page.on('console', m=>{if(m.type()==='error' && !m.text().includes('favicon.ico'))errors.push(m.text());});
-  page.on('response', response=>{if(response.url().startsWith(origin)&&response.status()>=400&&!response.url().endsWith('/favicon.ico')) failedRequests.push(response.status()+' '+response.url());});
+  page.on('response', response=>{if(new URL(response.url()).origin===origin&&response.status()>=400&&!response.url().endsWith('/favicon.ico')&&response.request().resourceType()!=='document') failedRequests.push(response.status()+' '+response.url());});
+  page.on('requestfailed', request=>{
+    const failure=request.failure()?.errorText;
+    if(new URL(request.url()).origin===origin&&failure!=='net::ERR_ABORTED'){
+      failedRequests.push(failure+' '+request.url());
+    }
+  });
   try{await fn(page, errors, failedRequests);}
   finally{await context.close();}
 }
 async function goto(page,path){
   const response=await page.goto(origin+path,{waitUntil:'load',timeout:12000});
   assert.equal(response.status(),200);
+  assert.equal(new URL(response.url()).origin,origin,'Unexpected host redirect');
+  if(expectPagesHeaders){
+    const headers=response.headers();
+    assert.equal(headers['x-content-type-options'],'nosniff');
+    assert.match(headers['content-security-policy']||'', /(?:^|;) *object-src 'none'/);
+    assert.match(headers['cache-control']||'', /no-cache|no-store|max-age=0/);
+  }
 }
 function chart(page,name){return page.getByRole('article').filter({has:page.getByRole('heading',{name,exact:true})});}
 function reset(page){return page.getByRole('button',{name:/reset|clear filters/i}).first();}
@@ -66,8 +116,8 @@ async function chooseMatching(select,re){
 }
 async function accessibility(page,label){
   if(process.env.RUN_AXE==='0')return;
-  let file;try{file=require.resolve('axe-core/axe.min.js');}catch{return;}
-  await page.addScriptTag({path:file});
+  // CDP evaluation avoids adding an inline script to the site's CSP.
+  await page.evaluate((await readFile(require.resolve('axe-core/axe.min.js'),'utf8'))+'\n;void 0;');
   const findings=await page.evaluate(async()=> (await window.axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.slice(0,4).map(n=>({where:n.target,reason:n.failureSummary}))})));
   if(findings.length){result.accessibility??={};result.accessibility[label]=findings;result.failed.push({label:label+' automated accessibility',error:findings.map(v=>v.id+' ('+v.impact+')').join(', ')});}
 }
@@ -76,6 +126,7 @@ async function assertNoOverflow(page){
   assert.ok(Math.max(dimensions.root,dimensions.body)<=dimensions.width+1,JSON.stringify(dimensions));
 }
 try {
+  await waitForRevision();
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH, headless:true});
   await check('Homepage: navigation, contact, dashboards, keyboard access',()=>withPage(1440,960,async(page,errors,requests)=>{
     await goto(page,'/');
@@ -327,19 +378,38 @@ try {
     await contains(page,/16,598/);assert.equal(new URL(page.url()).search,'');
     assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
   }));
-  for(const width of [320,390]) for(const [label,path] of [['Homepage','/'],['Dashboards index','/dashboards/'],...definitions]){
-    await check(label+' '+width+'px: no page overflow',()=>withPage(width,844,async(page,errors,requests)=>{
-      await goto(page,path);
-      if(definitions.some(x=>x[1]===path)) await page.locator('main select').first().waitFor({timeout:6500});
-      await assertNoOverflow(page);
-      if(width===390) await page.screenshot({path:evidence+'/'+label.toLowerCase().replace(/\s/g,'-')+'-mobile.jpg',type:'jpeg',quality:90});
-      assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
+  for(const [width,height] of [[320,844],[390,844],[768,1024],[1440,900],[1920,1080]]){
+    for(const [label,path] of [['Homepage','/'],['Dashboards index','/dashboards/'],...definitions]){
+      await check(label+' '+width+'px: no page overflow',()=>withPage(width,height,async(page,errors,requests)=>{
+        await goto(page,path);
+        if(definitions.some(x=>x[1]===path)) await page.locator('main select').first().waitFor({timeout:6500});
+        await assertNoOverflow(page);
+        assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
+        result.viewportObservations.push(await page.evaluate(()=>{
+          const nav=performance.getEntriesByType('navigation')[0];
+          return {path:location.pathname,width:innerWidth,height:innerHeight,
+            domContentLoadedMs:Math.round(nav?.domContentLoadedEventEnd??0),
+            loadMs:Math.round(nav?.loadEventEnd??0)};
+        }));
+        if(width!==320) await page.screenshot({path:evidence+'/'+label.toLowerCase().replace(/\s/g,'-')+'-'+width+'x'+height+'.jpg',type:'jpeg',quality:90});
+      }));
+    }
+  }
+  if(expectPagesHeaders||await stat(resolve(root,'404.html')).catch(()=>false)){
+    await check('Unknown URL returns a 404 with working recovery navigation',()=>withPage(390,844,async page=>{
+      const response=await page.goto(origin+'/_portfolio_missing_404_test_/path');
+      assert.equal(response.status(),404);
+      const recover=page.locator('a[href="/"]').first();
+      await recover.waitFor();
+      await recover.click();
+      await page.getByRole('heading',{level:1}).waitFor();
+      assert.equal(new URL(page.url()).pathname,'/');
     }));
   }
 } finally {
   await browser?.close();
-  await new Promise(r=>server.close(r));
+  if(server)await new Promise(r=>server.close(r));
   await writeFile(evidence+'/results.json',JSON.stringify(result,null,2));
   console.log(JSON.stringify({passes:result.passed.length,failures:result.failed.length,skips:result.skipped, accessibility:result.accessibility},null,2));
 }
-if(result.failed.length) process.exitCode=1;
+if(result.failed.length||result.skipped.length||!result.passed.length) process.exitCode=1;

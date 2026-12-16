@@ -46,3 +46,6 @@ mirror is a separate release target. A preview branch is not a deployment.
 
 See [tests/portfolio](tests/portfolio/README.md) for the filter, accessibility,
 CSV download, and mobile-layout checks.
+
+For Cloudflare Pages builds, Git integration, domain setup, and rollback, see
+[DEPLOYMENT.md](DEPLOYMENT.md).
