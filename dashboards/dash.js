@@ -23,17 +23,17 @@ window.addEventListener('unhandledrejection',e=>{document.body.dataset.err=(docu
 
 /* Sheet = one Tableau-style worksheet panel with title bar, question caption, chart body */
 let _n=0;
-function sheet(id,{title,q,ref='',guide='',inferred=false,span=6,plot=false,height='',hint=''}){
+function sheet(id,{title,q,ref='',guide='',inferred=false,span=6,plot=false,height='',hint=''},mount=document.getElementById('board')){
  _n++;const a=document.createElement('article');a.className='sheet s'+span;a.style.animationDelay=(_n*40)+'ms';
  a.innerHTML=`<header><h3><span class="no">${String(_n).padStart(2,'0')}</span>${title}</h3>${guide?`<span class="badge">Guide chart ${guide}</span>`:''}</header>
  <p class="q">${q}</p>${ref?`<p class="ref">${ref}</p>`:''}
  <div class="body">${plot?`<div class="plot" id="${id}" role="img" aria-label="${title}"></div>`:`<div class="cv ${height}"><canvas id="${id}" role="img" aria-label="${title}: ${q.replace(/"/g,'')}"></canvas></div>`}</div>
  <p class="hint" id="${id}-hint">${hint}</p>`;
- document.getElementById('board').appendChild(a);return a}
+ mount.appendChild(a);return a}
 const hint=(id,html)=>{const e=document.getElementById(id+'-hint');if(e)e.innerHTML=html};
 const setLabel=(id,txt)=>{const e=document.getElementById(id);if(e)e.setAttribute('aria-label',txt)};
 
-function kpiRender(list){document.getElementById('kpis').innerHTML=list.map(([l,v,s])=>`<div class="kpi" tabindex="0"><span class="l">${l}</span><b${String(v).length>13?' style="font-size:1.15rem"':''}>${v}</b><span class="s">${s||'&nbsp;'}</span></div>`).join('')}
+function kpiRender(list,mount=document.getElementById('kpis')){mount.innerHTML=list.map(([l,v,s])=>`<div class="kpi" tabindex="0"><span class="l">${l}</span><b${String(v).length>13?' style="font-size:1.15rem"':''}>${v}</b><span class="s">${s||'&nbsp;'}</span></div>`).join('')}
 /* KPIs animate once only (avoid flicker on each filter change) */
 let _k=false;const kpis=l=>{kpiRender(l);if(_k)document.querySelectorAll('.kpi').forEach(k=>k.style.animation='none');_k=true};
 
