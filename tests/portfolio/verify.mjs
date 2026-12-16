@@ -49,6 +49,7 @@ async function goto(page,path){
   const response=await page.goto(origin+path,{waitUntil:'load',timeout:12000});
   assert.equal(response.status(),200);
 }
+function chart(page,name){return page.getByRole('article').filter({has:page.getByRole('heading',{name,exact:true})});}
 function reset(page){return page.getByRole('button',{name:/reset|clear filters/i}).first();}
 function kpis(page){return page.locator('[data-kpis],#dashboard-kpis,#kpis').first();}
 async function kpiText(page){return (await kpis(page).count())?(await kpis(page).innerText()):await page.locator('main').innerText();}
@@ -179,11 +180,95 @@ try {
       assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
     }));
   }
+  await check('Olist: on-time review colors and scatter table units',()=>withPage(1440,960,async page=>{
+    await goto(page,'/dashboards/ecommerce.html');
+    const reviews=chart(page,'Review mix: on time vs. late');
+    await reviews.waitFor();
+    assert.deepEqual(await reviews.locator('.chart-legend span').allTextContents(),['On time','Late']);
+    assert.deepEqual(await reviews.locator('.chart-legend i').evaluateAll(dots=>dots.map(dot=>dot.style.backgroundColor)),
+      ['rgb(24, 91, 70)','rgb(168, 88, 50)']);
+    const basket=chart(page,'Market size vs. basket value');
+    await basket.getByText('View data',{exact:true}).click();
+    const cells=basket.locator('tbody tr').first().getByRole('cell');
+    assert.match(await cells.nth(0).innerText(),/^[\d,]+$/);
+    assert.match(await cells.nth(1).innerText(),/^R\$/);
+  }));
+  await check('Olist: single month is centered and KPI notes use singulars',()=>withPage(1440,960,async page=>{
+    await goto(page,'/dashboards/ecommerce.html?year=2016&state=RR');
+    const monthly=chart(page,'Monthly delivered orders');
+    const svg=monthly.locator('svg');
+    const plot=svg.locator('line').first();
+    const point=svg.locator('circle');
+    await point.waitFor();
+    assert.equal(await point.count(),1);
+    assert.equal(Number(await point.getAttribute('cx')),
+      (Number(await plot.getAttribute('x1'))+Number(await plot.getAttribute('x2')))/2);
+    assert.equal(await svg.locator('text').last().getAttribute('text-anchor'),'middle');
+    await kpis(page).getByText('1 eligible delivery',{exact:true}).waitFor();
+    await page.getByRole('combobox',{name:/customer state/i}).selectOption('PB');
+    await kpis(page).getByText('1 reviewed order',{exact:true}).waitFor();
+  }));
+  await check('Airbnb: ZIP deep link reloads and a single point stays local',()=>withPage(1440,960,async(page,errors,requests)=>{
+    const path='/dashboards/airbnb.html?zip=98101';
+    await goto(page,path);
+    const listingCount=page.locator('[data-kpis] .metric-value').first();
+    await listingCount.waitFor();
+    assert.equal(await listingCount.innerText(),'201');
+    await page.reload();
+    await listingCount.waitFor();
+    assert.equal(await listingCount.innerText(),'201');
+    assert.equal(await page.getByRole('combobox',{name:'ZIP code'}).inputValue(),'98101');
+    assert.equal(new URL(page.url()).search,'?zip=98101');
+    const svg=chart(page,'Where the listing sample is concentrated').locator('svg');
+    const labels=await svg.locator('.graph-text').allTextContents();
+    const ticks=(offset)=>labels.slice(offset,offset+5).map(Number);
+    for(const axis of [ticks(0),ticks(5)]){
+      const span=Math.max(...axis)-Math.min(...axis);
+      assert.ok(span>=0.03&&span<=0.06,'Unexpected map span: '+axis.join(', '));
+    }
+    assert.equal(await svg.locator('circle').count(),1);
+    assert.equal(await page.locator('[data-retention]').count(),0);
+    assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
+  }));
+  await check('Airbnb: no-match combination distinguishes missing data from zero value',()=>withPage(1440,960,async(page,errors,requests)=>{
+    await goto(page,'/dashboards/airbnb.html?zip=98101&room=0&bed=4');
+    const listingCount=page.locator('[data-kpis] .metric-value').first();
+    await listingCount.waitFor();
+    assert.equal(await listingCount.innerText(),'0');
+    assert.match(await page.locator('[data-filter-note]').innerText(),/no listings match/i);
+    for(const title of ['Calendar value by month','Where the listing sample is concentrated']){
+      const c=chart(page,title);
+      assert.equal(await c.locator('.chart-empty').innerText(),'No observations for this selection.');
+    }
+    await reset(page).click(); await contains(page,/3,818/);
+    assert.equal(new URL(page.url()).search,'');
+    assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
+  }));
+  await check('Video games: publisher precision and genre heatmap selection',()=>withPage(1440,960,async page=>{
+    await goto(page,'/dashboards/videogames.html');
+    const publishers=chart(page,'Leading publishers');
+    await publishers.waitFor();
+    assert.match(await publishers.locator('.chart-desc').innerText(),/\b70\.1% of selected units/);
+    const heatmap=chart(page,'Where each genre sells').locator('.heatmap');
+    assert.equal(await heatmap.locator('.is-highlighted').count(),0);
+    const rows=await heatmap.locator('tbody tr').count();
+    await chooseMatching(await filterSelect(page,/genre/i),/^Action$/);
+    const selected=heatmap.locator('tr.is-highlighted');
+    assert.equal(await selected.count(),1);
+    assert.match(await selected.getByRole('rowheader').innerText(),/Action\s+Selected/);
+    assert.equal(await heatmap.locator('tbody tr').count(),rows);
+    await accessibility(page,'Video games with selected genre');
+    await reset(page).click();
+    assert.equal(await heatmap.locator('.is-highlighted').count(),0);
+    assert.equal(await page.locator('[data-retention]').count(),0);
+  }));
   await check('Game dashboard: inverted range and recovery',()=>withPage(1440,960,async(page,errors,requests)=>{
     await goto(page,'/dashboards/videogames.html?from=2020&to=1980');
     await page.getByRole('combobox',{name:/Release year from/i}).waitFor();
     const dashboard=page.locator('main');
-    assert.match(await dashboard.innerText(),/no observations|no releases|no matches|invalid|no rows|no data|before|choose/i);
+    assert.match(await dashboard.innerText(),/year range is invalid/i);
+    assert.equal(await dashboard.locator('.chart-empty').count(),7);
+    assert.equal(await chart(page,'Regional sales mix').locator('.bar-row').count(),0);
     await reset(page).click();
     await contains(page,/16,598/);assert.equal(new URL(page.url()).search,'');
     assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);

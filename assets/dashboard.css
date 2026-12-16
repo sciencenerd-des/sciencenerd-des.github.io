@@ -64,6 +64,8 @@ tbody th{font-weight:650;background:#f8faf6;color:var(--ink)}
 tbody tr:last-child>*{border-bottom:0}
 .heatmap{margin-bottom:10px}
 .heatmap td{text-align:center}
+.heatmap tbody tr.is-highlighted th{box-shadow:inset 4px 0 #185b46;background:#e1eee5;color:#164636}
+.heat-selected{display:block;font-size:.75em;font-weight:700}
 .heatmap thead th{text-align:center}
 .heat-legend{font-size:.72rem;color:var(--muted);display:flex;flex-wrap:wrap;column-gap:10px}
 .dashboard-extra,.methodology{margin:25px 0 0;padding:17px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius)}

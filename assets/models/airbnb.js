@@ -28,20 +28,6 @@ const filters = [
   { key: 'bed', label: 'Bedrooms', allLabel: 'All bedroom counts', options: ([, f]) => options(bedrooms(f), bedLabel) },
   { key: 'zip', label: 'ZIP code', allLabel: 'All ZIP codes', options: ([, f]) => options(zips(f)) },
 ];
-const metadata = {
-  kicker: 'HOSPITALITY / MARKET BENCHMARK',
-  title: 'Seattle short-term rental market',
-  summary: 'Benchmark nightly asking prices by room type, bedroom count and ZIP, then assess what the historical calendar can and cannot tell you about earning potential.',
-  source: 'Seattle Airbnb workbook extracts: 3,818 listings, 84,849 review rows and 1,048,575 calendar rows.',
-  methodology: [
-    'Historical dataset, not current market conditions. Calendar coverage runs from 4 January 2016 to 2 January 2017 and contains records for 2,873 of 3,818 listings. The January 2017 value covers two days only.',
-    'The nightly price is an asking price in USD. Mean price and mean review score give each listing equal weight; review scores exclude listings with no score. Median price is the middle listing price.',
-    'Calendar value is unavailable nights multiplied by the listing’s stated nightly asking price, then summed. This is a proxy, not revenue, occupancy, or a forecast. Unavailable nights may be host-blocked, and actual transaction prices, fees and operating expenses are unknown.',
-    'Bedroom, room and ZIP comparisons retain that dimension as a benchmark and apply the other filters. The ZIP ranking requires 20 listings in the full comparison or five after applying a room or bedroom filter; the selected ZIP is still shown when it has a smaller sample and is marked with its count.',
-    'The ZIP location plot uses the mean latitude and longitude of the selected listings in each recognized ZIP. Points summarize this sample, not geographic boundaries. Rows lacking a bedroom count or usable ZIP are left out of those groupings, not removed from the all-market totals.',
-  ],
-};
-
 function model([dataset, f], state = {}) {
   const selected = Object.fromEntries(filters.map(filter => [filter.key, String(state[filter.key] ?? 'all')]));
   const n = f.price.length;
@@ -114,7 +100,7 @@ function model([dataset, f], state = {}) {
       {
         title: 'Calendar value by month',
         description: 'Multiply each unavailable listing-night by its asking price. Compare periods within 2016; January 2017 is a two-day partial period. This is not revenue.',
-        type: 'bar', labels: f.months, series: [{ name: 'Calendar value proxy', values: monthlyProxy }],
+        type: 'bar', labels: selectedRows.length ? f.months : [], series: [{ name: 'Calendar value proxy', values: selectedRows.length ? monthlyProxy : [] }],
         format: 'usd', wide: true,
       },
       {
@@ -150,7 +136,7 @@ function model([dataset, f], state = {}) {
         type: 'scatter', labels: geo.map(locationLabel), series: [
           { name: 'Longitude', values: geo.map(point => point.lon) },
           { name: 'Latitude', values: geo.map(point => point.lat) },
-        ], format: 'decimal', wide: true, highlight: selectedPoint ? locationLabel(selectedPoint) : undefined,
+        ], format: 'decimal', wide: true, singletonSpans: [0.04, 0.04], highlight: selectedPoint ? locationLabel(selectedPoint) : undefined,
       },
     ],
     table: {
@@ -165,4 +151,4 @@ function model([dataset, f], state = {}) {
   };
 }
 
-export default { files, filters, metadata, model };
+export default { files, filters, model };

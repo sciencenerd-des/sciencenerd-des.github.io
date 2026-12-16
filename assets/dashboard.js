@@ -41,15 +41,20 @@ function download(id){
 }
 root.addEventListener('click',event=>{const target=event.target.closest('[data-csv]');if(target)download(target.dataset.csv)});
 function table(title,columns,rows,print=(value)=>value??'—'){
- return '<div class="table-wrap" tabindex="0" role="region" aria-label="'+esc(title)+'"><table aria-label="'+esc(title)+'"><thead><tr>'+columns.map(col=>'<th scope="col">'+esc(col)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((v,i)=>i===0?'<th scope="row">'+esc(v)+'</th>':'<td>'+esc(print(v))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ return '<div class="table-wrap" tabindex="0" role="region" aria-label="'+esc(title)+'"><table aria-label="'+esc(title)+'"><thead><tr>'+columns.map(col=>'<th scope="col">'+esc(col)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((v,i)=>i===0?'<th scope="row">'+esc(v)+'</th>':'<td>'+esc(print(v,i))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 function details(id,title,columns,rows,print){
  return '<details class="chart-actions" data-chart-index="'+id+'"><summary>View data</summary>'+table(title,columns,rows,print)+recordCSV(id,title,columns,rows)+'</details>';
 }
-function bounds(values,zero=false){
+function bounds(values,{zero=false,singletonSpan}={}){
  const safe=values.filter(isNumber);
  if(!safe.length)return [0,1];
- const a=Math.min(...safe),b=Math.max(...safe),span=(b-a)||Math.abs(b)||1;
+ const a=Math.min(...safe),b=Math.max(...safe);
+ if(a===b&&!zero){
+  const half=(singletonSpan??Math.max(Math.abs(a)*.02,.04))/2;
+  return [a-half,a+half];
+ }
+ const span=(b-a)||Math.abs(b)||1;
  return [zero?Math.min(0,a):a-span*.05,b+span*.09];
 }
 const axes=(scale,min,max,l,t,r,b,unit)=>{
@@ -65,13 +70,14 @@ function svgGraph(chart){
  const isScatter=chart.type==='scatter';
  const xValues=isScatter?chart.series[0]?.values??[]:chart.labels.map((_,i)=>i);
  const yValues=isScatter?chart.series[1]?.values??[]:chart.series.flatMap(s=>s.values);
- const [paddedXmin,xmax]=isScatter?bounds(xValues):[0,Math.max(1,chart.labels.length-1)];
+ const [paddedXmin,xmax]=isScatter?bounds(xValues,{singletonSpan:chart.singletonSpans?.[0]}):[0,Math.max(1,chart.labels.length-1)];
  const xmin=isScatter&&xValues.filter(isNumber).every(value=>value>=0)?Math.max(0,paddedXmin):paddedXmin;
- const [ymin,ymax]=bounds(yValues,!isScatter);
- const X=(v)=>l+(v-xmin)*(r-l)/(xmax-xmin);
+ const [ymin,ymax]=bounds(yValues,{zero:!isScatter,singletonSpan:chart.singletonSpans?.[1]});
+ const singleCategory=!isScatter&&chart.labels.length===1;
+ const X=(v)=>singleCategory?(l+r)/2:l+(v-xmin)*(r-l)/(xmax-xmin);
  const Y=(v)=>b-(v-ymin)*(b-t)/(ymax-ymin);
  let tags=axes(Y,ymin,ymax,l,t,r,b,chart.format);
- const label=(value,i)=>'<text class="graph-text" x="'+X(value)+'" y="'+(b+20)+'" text-anchor="'+(i===0?'start':i===4?'end':'middle')+'">'+esc(isScatter?fmt(value,'decimal',true):showChartLabel(String(chart.labels[value])))+'</text>';
+ const label=(value,i)=>'<text class="graph-text" x="'+X(value)+'" y="'+(b+20)+'" text-anchor="'+(singleCategory?'middle':i===0?'start':i===4?'end':'middle')+'">'+esc(isScatter?fmt(value,'decimal',true):showChartLabel(String(chart.labels[value])))+'</text>';
  if(isScatter){
   for(let i=0;i<5;i++)tags+=label(xmin+(xmax-xmin)*i/4,i);
   tags+='<text class="graph-axis-title" x="'+((r+l)/2)+'" y="'+(height-7)+'" text-anchor="middle">'+esc(chart.series[0]?.name)+'</text>';
@@ -115,19 +121,23 @@ function barGraph(chart){
 function heatGraph(chart){
  const isCohort=/cohort retention/i.test(chart.title),isPct=chart.format==='percent';
  const max=isCohort?3:Math.max(1,...chart.heatRows.flatMap(row=>row.values.filter(isNumber)));
- return '<div class="table-wrap heatmap" tabindex="0" role="region" aria-label="'+esc(chart.title+' heatmap')+'"><table aria-label="'+esc(chart.title)+'"><thead><tr><th scope="col">'+(isCohort?'Cohort':'Segment')+'</th>'+chart.labels.map(l=>'<th scope="col">'+esc(l)+'</th>').join('')+'</tr></thead><tbody>'+chart.heatRows.map(row=>'<tr><th scope="row">'+esc(row.label)+'</th>'+row.values.map((v,i)=>{
+ const highlighted=chart.heatRows.some(row=>row.label===chart.highlight);
+ return '<div class="table-wrap heatmap" tabindex="0" role="region" aria-label="'+esc(chart.title+' heatmap')+'"><table aria-label="'+esc(chart.title)+'"><thead><tr><th scope="col">'+(isCohort?'Cohort':'Segment')+'</th>'+chart.labels.map(l=>'<th scope="col">'+esc(l)+'</th>').join('')+'</tr></thead><tbody>'+chart.heatRows.map(row=>{
+  const selected=row.label===chart.highlight;
+  return '<tr'+(selected?' class="is-highlighted"':'')+'><th scope="row">'+esc(row.label)+(selected?'<span class="heat-selected">Selected</span>':'')+'</th>'+row.values.map((v,i)=>{
   const f=isNumber(v)?Math.max(0,Math.min(1,v/max)):0;
   const p=isCohort&&i===0&&isNumber(v);
   const color=p?'#dfecd9':!isNumber(v)?'#f6f6f1':f>=.64?'#185b46':f>=.36?'#b9d6c8':f>0?'#e1eee5':'#f0f4ee';
   return '<td style="background:'+color+';color:'+(f>=.64&&!p?'#fff':'#172922')+'">'+esc(fmt(v,chart.format))+'</td>';
- }).join('')+'</tr>').join('')+'</tbody></table></div><div class="heat-legend">'+(isCohort?'Month 0 = first purchase. Repeat-rate color scale tops out at 3%. ':'')+(isPct?'Values are percentages. ':'')+'Darker cells indicate higher values. — means no observation.</div>';
+ }).join('')+'</tr>';
+ }).join('')+'</tbody></table></div><div class="heat-legend">'+(isCohort?'Month 0 = first purchase. Repeat-rate color scale tops out at 3%. ':'')+(isPct?'Values are percentages. ':'')+(highlighted?'The selected row is marked. ':'')+'Darker cells indicate higher values. — means no observation.</div>';
 }
 function renderChart(chart,id){
  const heat=chart.type==='heatmap',scatter=chart.type==='scatter',rows=heat?chart.heatRows.map(r=>[r.label,...r.values]):chart.labels.map((label,i)=>[label,...chart.series.map(s=>s.values[i])]);
  const columns=heat?['Segment',...chart.labels]:['Category',...chart.series.map(s=>s.name)];
  const legend=!heat&&!scatter&&chart.series.length>1?'<div class="chart-legend">'+chart.series.map((s,i)=>'<span><i class="legend-dot" style="background:'+seriesColor(s,i)+'"></i>'+esc(s.name)+'</span>').join('')+'</div>':'';
  const content=!rows.length?'<p class="chart-empty">No observations for this selection.</p>':heat?heatGraph(chart):chart.type==='bar'?barGraph(chart):svgGraph(chart);
- return '<article class="chart'+(chart.wide?' chart--wide':'')+'" aria-labelledby="chart-'+id+'"><h3 id="chart-'+id+'">'+esc(chart.title)+'</h3><p class="chart-desc">'+esc(chart.description)+'</p>'+legend+'<div class="chart-viz">'+content+'</div>'+details(id,chart.title,columns,rows,(v)=>scatter?fmt(v,'decimal'):fmt(v,chart.format))+'</article>';
+ return '<article class="chart'+(chart.wide?' chart--wide':'')+'" aria-labelledby="chart-'+id+'"><h3 id="chart-'+id+'">'+esc(chart.title)+'</h3><p class="chart-desc">'+esc(chart.description)+'</p>'+legend+'<div class="chart-viz">'+content+'</div>'+details(id,chart.title,columns,rows,(v,i)=>fmt(v,scatter&&i===1?'decimal':chart.format))+'</article>';
 }
 function metric(item,index){
  return '<div class="metric" data-metric="'+index+'"><span class="metric-label">'+esc(item.label)+'</span><strong class="metric-value">'+esc(item.value)+'</strong><span class="metric-note">'+esc(item.note)+'</span></div>';

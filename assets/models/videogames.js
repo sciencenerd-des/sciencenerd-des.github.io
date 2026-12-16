@@ -16,24 +16,11 @@ const filters = [
   { key: 'from', label: 'Release year from', allLabel: 'Earliest year', options: yearOptions },
   { key: 'to', label: 'Release year to', allLabel: 'Latest year', options: yearOptions },
 ];
-const metadata = {
-  kicker: 'Market intelligence · Gaming',
-  title: 'Video game sales',
-  summary: 'See where historical unit sales concentrated across markets, platforms and genres. Use like-for-like comparisons to investigate which catalog segments merit a closer look.',
-  source: 'Historical vgsales.csv dataset, using the checked-in compact source rows and metadata.',
-  methodology: [
-    'Sales are millions of units, not revenue or profit. A release is a source row on a platform, not a distinct game franchise or title. Titles can appear on multiple platforms, and source rows are retained as reported.',
-    'Global sales use the source’s separate global column. Regional mix uses the sum of the four reported regional columns, which can differ slightly from the global figure.',
-    'Undated rows are included only when the full release-year range is selected. The trend stops at 2016 because the source has only four dated rows after that year; the other views still include those rows when eligible. Missing years in a trend are unobserved, not zero sales.',
-    'Publisher rankings exclude rows without a listed publisher. Platform and genre comparisons keep other categories visible; regional mix keeps all markets visible.',
-    'Release-year charts group reported lifetime units by the game’s release year. They are not calendar-year sales reports or forecasts.',
-  ],
-};
-
 const integer = new Intl.NumberFormat('en-US');
 const decimal = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const formatUnits = n => decimal.format(n) + 'M';
-const percent = n => integer.format(n) + '%';
+const pctNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+const percent = n => pctNumber.format(n) + '%';
 const formatPct = (n, d) => d ? percent(100 * n / d) : '—';
 const metric = (label, value, note) => ({ label, value, note });
 const yearRange = (from, to) => Array.from({ length: Math.max(0, to + 1 - from) }, (_, i) => from + i);
@@ -161,7 +148,7 @@ function model([d, f], values = {}) {
       bars('Leading publishers', (publishers.length ? 'The listed leaders account for ' + topPublisherShare + ' of selected units. ' : '')
         + 'Rows without a publisher are excluded from the ranking but remain in the total.', publishers, marketSeries),
       bars('Regional sales mix', 'Each share uses the combined four-region total, not the separate Global column. The selected market is highlighted; all regions remain visible.',
-        regional.map(([label, n]) => [label, regionalTotal ? 100 * n / regionalTotal : null]), 'Share of regional units', region?.label, 'percent'),
+        all.length ? regional.map(([label, n]) => [label, regionalTotal ? 100 * n / regionalTotal : null]) : [], 'Share of regional units', region?.label, 'percent'),
       {
         title: 'Where each genre sells', type: 'heatmap', wide: true, format: 'percent',
         description: 'Each row shows how one genre’s reported units split across four regions. The year and platform filters apply; the genre and market selections do not remove comparison rows or columns.',
@@ -183,4 +170,4 @@ function model([d, f], values = {}) {
   };
 }
 
-export default { files, filters, metadata, model };
+export default { files, filters, model };

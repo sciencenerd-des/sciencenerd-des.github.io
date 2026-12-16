@@ -1,16 +1,3 @@
-const metadata = {
-  kicker: '01 / Commerce intelligence',
-  title: 'Brazilian e-commerce performance',
-  summary: 'See where orders and merchandise value concentrate, how delivery relates to reviews, and whether first-time customers come back.',
-  source: 'Olist Brazilian E-Commerce Public Dataset · 2016–2018',
-  methodology: [
-    'Purchase year and customer state filter order, delivery and review metrics. State comparison charts use year only; selecting a state highlights it without removing other markets.',
-    'Merchandise value refers to delivered orders, excludes freight and is not revenue or profit. Average order value excludes delivered orders without line-item data.',
-    'On-time rate uses eligible deliveries only. Review score averages available latest reviews; delivery comparisons are observational, not causal.',
-    'Monthly trends show the original 100+ order reporting months (October 2016 to August 2018). Purchase timing and headline order counts include all matching purchases.',
-    'Repeat-customer and cohort metrics always use the full dataset. Cohorts include 500+ customers; month 0 is 100% by construction and blanks are unobserved.',
-  ],
-};
 const files = ['ecommerce.json', 'f_ecom.json'];
 const filters = [
   { key:'year', label:'Purchase year', allLabel:'All years', options:['2016','2017','2018'].map(value=>({value,label:value})) },
@@ -60,7 +47,7 @@ function model([baseline,f],{year='all',state='all'}={}) {
   const ratings=[Array(5).fill(0),Array(5).fill(0)];
   for(let i=0;i<d.mi.length;i++) if(sel(d.mi[i],d.si[i])) ratings[d.g[i]][d.s[i]-1]+=d.n[i];
   const reviewCounts=ratings.map(row=>row.reduce((a,b)=>a+b,0));
-  const ratingSeries=[1,0].map(g=>sm(g?'Late':'On time',ratings[g].map(x=>pct(x,reviewCounts[g]))));
+  const ratingSeries=[0,1].map(g=>sm(g?'Late':'On time',ratings[g].map(x=>pct(x,reviewCounts[g])),g?'#a85832':'#185b46'));
   const cohorts=baseline.cohort;
   const scatter=markets.filter(m=>m.aov!==null);
   let cumulativeValue=0;
@@ -75,8 +62,8 @@ function model([baseline,f],{year='all',state='all'}={}) {
       {label:'Orders',value:count.format(orders),note:'All matching order statuses'},
       {label:'Delivered merchandise',value:cash(mv),note:'Excludes freight'},
       {label:'Average order value',value:cash(div(mv,mvn)),note:'Delivered orders with item data'},
-      {label:'On-time delivery',value:percentage(pct(ot,n)),note:count.format(n)+' eligible deliveries'},
-      {label:'Average review score',value:score(div(sum,reviews)),note:count.format(reviews)+' reviewed orders'},
+      {label:'On-time delivery',value:percentage(pct(ot,n)),note:count.format(n)+(n===1?' eligible delivery':' eligible deliveries')},
+      {label:'Average review score',value:score(div(sum,reviews)),note:count.format(reviews)+(reviews===1?' reviewed order':' reviewed orders')},
       {label:'Repeat customers',value:baseline.meta.repeat_pct+'%',note:'Full dataset · unaffected by filters'},
     ],
     charts:[
@@ -92,4 +79,4 @@ function model([baseline,f],{year='all',state='all'}={}) {
     table:{title:'Market detail · year-filtered, all states',columns:['State','Delivered orders','Merchandise value','Share of value','Cumulative share','Basket value'],rows:marketRows},
   };
 }
-export default { files, filters, metadata, model };
+export default { files, filters, model };
