@@ -9,8 +9,10 @@ npm test
 ```
 
 The script starts a local server on a free port. It exercises the five portfolio
-routes, fixed KPI benchmarks, dashboard filters and reset, deep-linked Olist
+routes, fixed KPI benchmarks, dashboard filters and reset, deep-linked
 state, tables, CSV downloads, keyboard access, and reflow at 320px and 390px.
+The Olist checks also cover state comparisons, fixed full-dataset retention,
+and keyboard navigation to the horizontally scrollable cohort heatmap.
 It records screenshots, browser errors, and automated accessibility findings
 in the ignored `evidence/` folder. Automated checks do not replace a full
 manual accessibility review.

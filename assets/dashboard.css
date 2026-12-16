@@ -90,6 +90,7 @@ tbody tr:last-child>*{border-bottom:0}
 @media(max-width:700px){.dash-hero,.dashboard-charts,.library-grid{grid-template-columns:minmax(0,1fr)}.hero-meta{padding-block:4px}.chart--wide{grid-column:auto}.library-figure{max-height:180px}.breadcrumb{margin:17px 0}.dash-hero{padding-bottom:18px}.dashboard-kpis{margin-bottom:22px}}
 @media(max-width:470px){.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.filter-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;margin-top:16px}.filter-field{min-width:0}.filter-field select{width:100%;padding-right:5px}.filter-bar .button{margin-left:0;grid-column:1/-1;justify-self:start}.chart{padding:12px 11px 10px}.bar-row{grid-template-columns:minmax(52px,1fr) minmax(48px,1.9fr) minmax(42px,auto)}.table-wrap th,.table-wrap td{padding:6px 7px}}
 .retention-section{margin-top:32px;padding:15px;border:1px solid #c8d9cc;border-radius:var(--radius);background:var(--sage);scroll-margin-top:16px}
+.retention-section:focus{outline:2px solid #185b46;outline-offset:3px}
 .retention-grid{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(0,3fr);gap:13px;align-items:start}
 .retention-grid .metric{grid-column:auto}
 .bar-list--scroll{max-height:320px;padding:3px 6px 4px 2px;overflow:auto;scrollbar-color:#8faf9c #edf1ea}

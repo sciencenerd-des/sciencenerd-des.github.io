@@ -180,6 +180,60 @@ try {
       assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
     }));
   }
+  await check('Olist: year changes market data, state highlights, retention stays fixed',()=>withPage(1440,960,async page=>{
+    await goto(page,'/dashboards/ecommerce.html');
+    const orders=page.getByRole('region',{name:'Order metrics'});
+    const retention=page.getByRole('region',{name:'Retention across all customers'});
+    await retention.waitFor();
+    const retentionValue=retention.locator('.metric-value');
+    const retentionRows=retention.locator('.heatmap tbody');
+    const scatter=chart(page,'Market size vs. basket value').locator('svg circle');
+    const marketTable=page.locator('[data-extra] tbody');
+    const allMarkets=await marketTable.innerText();
+    const cohort=await retentionRows.innerText();
+    assert.equal(await retentionValue.innerText(),'3%');
+    assert.equal(await orders.getByText('Repeat customers',{exact:true}).count(),0);
+
+    await page.getByRole('combobox',{name:'Purchase year'}).selectOption('2017');
+    await orders.getByText('45,101',{exact:true}).waitFor();
+    const yearMarkets=await marketTable.innerText();
+    assert.notEqual(yearMarkets,allMarkets);
+    const scatterValues=()=>scatter.locator('title').allTextContents();
+    const yearScatter=await scatterValues();
+    const rank=chart(page,'Merchandise value by state');
+    const yearRank=await rank.locator('.bar-row').allTextContents();
+    await page.getByRole('combobox',{name:'Customer state'}).selectOption('SP');
+    await orders.getByText('17,760',{exact:true}).waitFor();
+    assert.deepEqual(await scatterValues(),yearScatter);
+    assert.deepEqual(await rank.locator('.bar-row').allTextContents(),yearRank);
+    assert.equal(await marketTable.innerText(),yearMarkets);
+    const pointColor=(state)=>scatter.filter({hasText:new RegExp('^'+state+' ·|^'+state+' •')}).getAttribute('fill');
+    assert.notEqual(await pointColor('SP'),await pointColor('RJ'));
+    assert.equal(await rank.getByRole('button',{name:'SP',exact:true}).getAttribute('aria-pressed'),'true');
+    assert.equal(await retentionRows.innerText(),cohort);
+    assert.equal(await retentionValue.innerText(),'3%');
+    await reset(page).press('Enter');
+    assert.equal(await marketTable.innerText(),allMarkets);
+    assert.equal(await retentionRows.innerText(),cohort);
+    assert.equal(await reset(page).isDisabled(),true);
+  }));
+  await check('Olist 320px: keyboard jump and retention table scroll',()=>withPage(320,800,async page=>{
+    await goto(page,'/dashboards/ecommerce.html');
+    const year=page.getByRole('combobox',{name:'Purchase year'});
+    await year.press('ArrowDown');
+    assert.equal(await year.inputValue(),'2016');
+    const jump=page.getByRole('link',{name:/Jump to retention/});
+    await jump.press('Enter');
+    assert.equal(new URL(page.url()).hash,'#retention');
+    const retention=page.getByRole('region',{name:'Retention across all customers'});
+    assert.equal(await retention.evaluate(el=>el===document.activeElement),true);
+    const tabletop=retention.locator('.heatmap');
+    const horizontal=await tabletop.evaluate(el=>el.scrollWidth>el.clientWidth);
+    assert.equal(horizontal,true);
+    await tabletop.press('ArrowRight');
+    await page.waitForFunction(()=>document.querySelector('#retention .heatmap').scrollLeft>0);
+    await assertNoOverflow(page);
+  }));
   await check('Olist: on-time review colors and scatter table units',()=>withPage(1440,960,async page=>{
     await goto(page,'/dashboards/ecommerce.html');
     const reviews=chart(page,'Review mix: on time vs. late');
