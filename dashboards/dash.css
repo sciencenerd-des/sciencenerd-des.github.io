@@ -604,3 +604,75 @@ footer {
   .sheet h3 { font-size: 1.1rem; }
   .hero h1 { font-size: 1.85rem; }
 }
+
+/* Olist: keep full-dataset retention visually separate from the order filters. */
+.olist-jump {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.olist-section-title {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-size: clamp(1.3rem, 3vw, 1.7rem);
+  line-height: 1.2;
+}
+.olist-scope {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: .9rem;
+}
+#olist-charts-title { margin-bottom: 12px; }
+#board:focus, #retention:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.olist-retention {
+  margin-top: 28px;
+  padding: 18px;
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  scroll-margin-top: 11rem;
+}
+.olist-retention-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.olist-heatmap-scroll {
+  overflow-x: auto;
+  scrollbar-color: var(--rule-strong) var(--surface);
+}
+.olist-heatmap-scroll .plot { min-width: 480px; }
+@media (min-width: 751px) {
+  .olist-retention-grid {
+    grid-template-columns: minmax(136px, 0.95fr) minmax(0, 4fr);
+    align-items: start;
+  }
+}
+@media (max-width: 600px) {
+  .olist-retention { padding: 12px; scroll-margin-top: 7rem; }
+  #olist-orders-title ~ .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.olist-chart-scope {
+  display: block;
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-weight: 700;
+}
+.olist-heatmap-hint { display: none; }
+@media (max-width: 560px) {
+  .olist-heatmap-hint {
+    display: block;
+    margin: 4px 16px;
+    color: var(--muted);
+    font-size: .82rem;
+  }
+}

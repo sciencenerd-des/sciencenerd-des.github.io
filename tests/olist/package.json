@@ -1,0 +1,13 @@
+{
+  "name": "olist-browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "chart.js": "4.4.4",
+    "plotly.js-dist-min": "2.35.2"
+  }
+}

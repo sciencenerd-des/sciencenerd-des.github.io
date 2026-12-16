@@ -50,11 +50,27 @@
   <div class="hero">
     <p class="eyebrow">Tableau project 2, rebuilt for the web</p>
     <h1>Olist e-commerce analysis</h1>
-    <p class="lede">Orders, delivery and customer behaviour across Brazilian states. Each sheet is headed by the question from my Olist chart guide; filter by year and state, or click a state to cross-highlight.</p>
+    <p class="lede">Orders, delivery and customer behaviour across Brazilian states. Each chart answers a question from my Olist chart guide.</p>
+    <a class="olist-jump" href="#retention">Jump to retention</a>
   </div>
   <section class="filters" id="filters" aria-label="Filters"></section>
-  <section class="kpis" id="kpis" aria-label="Key figures"></section>
-  <div class="board" id="board"></div>
+  <section aria-labelledby="olist-orders-title">
+    <h2 class="olist-section-title" id="olist-orders-title">Order metrics</h2>
+    <p class="olist-scope">Updates with year and state.</p>
+    <div class="kpis" id="kpis"></div>
+  </section>
+  <section aria-labelledby="olist-charts-title">
+    <h2 class="olist-section-title" id="olist-charts-title">Order and delivery charts</h2>
+    <div class="board" id="board" tabindex="-1"></div>
+  </section>
+  <section class="olist-retention" id="retention" aria-labelledby="olist-retention-title" tabindex="-1">
+    <h2 class="olist-section-title" id="olist-retention-title">Retention across all customers</h2>
+    <p class="olist-scope">The year and state filters don’t change these figures.</p>
+    <div class="olist-retention-grid">
+      <div id="olist-retention-kpi"></div>
+      <div id="olist-retention-board"></div>
+    </div>
+  </section>
   <aside class="notes" aria-label="Caveats">
     <h2>Notes and caveats</h2>
     <ul id="notes"></ul>

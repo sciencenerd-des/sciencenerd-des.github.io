@@ -6,14 +6,24 @@ const F=Filters([
  {id:'state',label:'Customer state',type:'select',value:'all',options:[['all','All 27 states'],...ST.map(s=>[s,s])]}],render);
 const okY=mi=>F.v.year==='all'||yearOf(mi)===+F.v.year;
 const okS=si=>F.v.state==='all'||ST[si]===F.v.state;
-const G='Olist chart guide, chart ';
-sheet('c4',{title:'State volume vs basket size',q:'Which states have many orders, larger orders, or both?',guide:'04',span:7,plot:true,ref:'Volume versus AOV (delivered orders; the 150 and 5,000 lines are the guide\'s illustrative thresholds, drawn for all years). Bubble size = merchandise value. Click a state to cross-highlight.'});
-sheet('c5',{title:'State Pareto',q:'How concentrated is delivered merchandise value?',guide:'05',span:5,height:'tall',ref:'State Pareto: bars are merchandise value, line is cumulative share. Click a bar to select a state.'});
+const comparisonScope='<span class="olist-chart-scope">Year filters the data. State highlights it.</span>';
+sheet('c4',{title:'State volume vs basket size',q:'Which states have many orders, larger orders, or both?',guide:'04',span:7,plot:true,ref:'Volume versus AOV (delivered orders; the 150 and 5,000 lines are the guide\'s illustrative thresholds, drawn for all years). Bubble size = merchandise value. Click a state to cross-highlight. '+comparisonScope});
+sheet('c5',{title:'State Pareto',q:'How concentrated is delivered merchandise value?',guide:'05',span:5,height:'tall',ref:'State Pareto: bars are merchandise value, line is cumulative share. Click a bar to select a state. '+comparisonScope});
 sheet('c6',{title:'Monthly orders and AOV',q:'Does monthly order volume move with average basket size?',guide:'06',span:6,ref:'Monthly orders and AOV (delivered orders)'});
 sheet('c8',{title:'Purchase timing',q:'When were recorded purchases made?',guide:'08',span:6,plot:true,ref:'Weekday x hour heatmap (all order statuses)'});
 sheet('c11',{title:'Delivery reliability',q:'Does delivery reliability change across purchase cohorts?',guide:'11',span:6,ref:'Monthly on-time rate and delivery volume (delivery-eligible orders)'});
 sheet('c16',{title:'Late vs on-time reviews',q:'Are late orders associated with lower recorded ratings?',guide:'16',span:6,ref:'On-time versus late review comparison (eligible, reviewed orders). Association only, not cause.'});
-sheet('c24',{title:'Cohort retention',q:'What share of each first-observed-purchase cohort buys again in later calendar months?',guide:'24',span:12,plot:true,ref:'Cohort retention heatmap (cohorts of 500+ customers, months 0 to 6). <span class="note">not affected by the filters: customer-level data</span>'});
+const retentionSheet=sheet('c24',{title:'Cohort retention',q:'What share of each first-observed-purchase cohort buys again in later calendar months?',guide:'24',span:12,plot:true,ref:'Cohort retention heatmap (cohorts of 500+ customers, months 0 to 6).'},document.getElementById('olist-retention-board'));
+const retentionBody=retentionSheet.querySelector('.body');
+retentionBody.classList.add('olist-heatmap-scroll');
+retentionBody.tabIndex=0;
+retentionBody.setAttribute('role','region');
+retentionBody.setAttribute('aria-label','Scrollable cohort heatmap');
+const scrollHint=document.createElement('p');
+scrollHint.className='olist-heatmap-hint';
+scrollHint.textContent='Scroll the heatmap sideways to see all months.';
+retentionBody.before(scrollHint);
+kpiRender([['Repeat customers',m.repeat_pct+'%','Across the full dataset']],document.getElementById('olist-retention-kpi'));
 
 const sumBy=(tbl,key,pred)=>{const o={};for(let i=0;i<tbl.mi.length;i++){if(!pred(tbl.mi[i],tbl.si[i]))continue;const k=key(i);const r=o[k]||(o[k]={n:0,mv:0,mvn:0,ot:0,late:0});for(const c of ['n','mv','mvn','ot','late'])if(tbl[c])r[c]+=tbl[c][i]}return o};
 let ch={};
@@ -42,7 +52,7 @@ function render(){
  for(let i=0;i<f.rvall.mi.length;i++)if(okY(f.rvall.mi[i])&&okS(f.rvall.si[i])){rs+=f.rvall.sum[i];rn+=f.rvall.n[i]}
  const sc=F.v.year!=='all'||F.v.state!=='all';
  kpis([['Orders (all statuses)',fmt(orders),sc?`of ${fmt(m.orders)} total`:'all purchase months'],['Delivered merchandise value','R$'+(mv>=1e5?fmt(mv/1e6,2)+'M':fmt(mv)),'excludes freight'],['Delivered AOV',mvn?'R$'+fmt(mv/mvn,2):'n/a','per delivered order'],
-  ['On-time delivery rate',elig?fmt(ot/elig*100,2)+'%':'n/a',fmt(late)+' late of '+fmt(elig)+' eligible'],['Average review score',rn?fmt(rs/rn,2)+'/5':'n/a',fmt(rn)+' reviewed orders'],['Repeat customers',m.repeat_pct+'%','all customers, not filtered']]);
+  ['On-time delivery rate',elig?fmt(ot/elig*100,2)+'%':'n/a',fmt(late)+' late of '+fmt(elig)+' eligible'],['Average review score',rn?fmt(rs/rn,2)+'/5':'n/a',fmt(rn)+' reviewed orders']]);
  F.status(`Showing <b>${F.v.year==='all'?'all years':F.v.year}</b>, <b>${F.v.state==='all'?'all states':F.v.state}</b>, ${fmt(orders)} orders`);
  // ---- states (year filter only, state highlighted)
  const sb=sumBy(f.deliv,i=>f.deliv.si[i],(mi)=>okY(mi));
