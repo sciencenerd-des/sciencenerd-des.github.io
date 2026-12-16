@@ -1,37 +1,48 @@
-# Biswajit Mondal — Portfolio
+# Biswajit Mondal · Analytics & Decision Support
 
-Static site for [sciencenerd-des.github.io](https://sciencenerd-des.github.io/). The homepage is a self-contained `index.html` (inline CSS and JavaScript). There is no build step. Preview with `python3 -m http.server` in this folder.
+A static analytics portfolio: clear business decisions, interactive public-data
+dashboards, and reproducible case studies. It runs without a build step, backend,
+API keys, or production JavaScript dependencies.
 
-A copy also runs on Cloudflare Workers at `https://sciencenerd-des.sciencenerd-des.workers.dev/`. Canonical URLs stay on GitHub Pages. Use root-relative links such as `/dashboards/ecommerce.html` so both hosts resolve correctly.
+## Run locally
 
-## Dashboards
+From the repository root (the site uses root-relative links):
 
-The three interactive web dashboards live in `dashboards/` and are linked from the homepage case studies and from the “Interactive portfolio” section (`#work`). Shared chrome and colours are in `dashboards/dash.css`; Chart.js and Plotly helpers are in `dashboards/dash.js`. Data files are under `dashboards/data/`. Preview images for the dashboards index are in `screens/`.
+```sh
+python3 -m http.server 8080
+# Open http://localhost:8080/
+```
 
-- [Seattle Airbnb listings](dashboards/airbnb.html)
-- [Olist e-commerce analysis](dashboards/ecommerce.html)
-- [Video game sales](dashboards/videogames.html)
+| Path | What it shows |
+| --- | --- |
+| `/` | Portfolio, case studies, services, and contact |
+| `/dashboards/` | Dashboard library |
+| `/dashboards/ecommerce.html` | Olist orders, value, fulfilment, reviews, and full-dataset retention |
+| `/dashboards/airbnb.html` | Historical Seattle rental supply and asking-price comparisons |
+| `/dashboards/videogames.html` | Historical unit sales by platform, region, genre, and publisher |
 
-The homepage showcase also has story tabs for GST 2B audit, channel CAC vs LTV, the India trade and Himalayan expeditions Tableau workbooks, and the staff/ads KPI Excel template. GST and the growth model open their GitHub repositories. The Tableau stories use restored workbook screenshots in `images/` (no Tableau Public URL was listed on the previous site). The KPI template is labelled as sample data.
+Native filter controls update the charts and page URL. The dashboard details
+expose data tables and CSV exports without a server. Each page documents filter
+scope, units, coverage and analytical limits. A separate method section explains
+why rental calendar values are not revenue and why game unit sales are not
+financial forecasts.
 
-## Page structure
+## Source layout
 
-The homepage uses a persistent sidebar on desktop (a slide-out drawer on smaller screens): hero and working-paper demo, who I help, case studies, live dashboards, fixed-price packages, tools, how a project runs, about, FAQ, and contact.
+- `assets/site.css`: site-wide layout, navigation and design tokens.
+- `assets/home.css`: landing page and portfolio presentation.
+- `assets/dashboard.css` and `assets/dashboard.js`: common dashboard shell,
+  SVG and HTML chart rendering, filters, tables, and exports.
+- `assets/models/`: pure model functions for the three dashboards.
+- `dashboards/data/`: original checked-in public-data extracts, unchanged.
+- `images/` and `screens/`: retained case-study originals and archive images.
 
-- Case studies are written as problem, approach, outcome. Every number must come from the linked project files, and each case states its data source (public, sample or simulated). Don't add client names, testimonials or results that aren't real.
-- FAQ answers are duplicated in the `FAQPage` JSON-LD in `<head>`; update both together.
-- Prices appear in the Pricing section and in the `ProfessionalService` JSON-LD; update both together.
+Keep published URLs stable and avoid presenting project examples as client
+results. Change figures only by changing the documented calculation or source.
+GitHub Pages serves the repository root from `main`; the existing Cloudflare
+mirror is a separate release target. A preview branch is not a deployment.
 
-## Contact
+## Browser regression checks
 
-Email `bmondal0000@gmail.com` appears in `index.html` (contact section, footer and the Person JSON-LD). Gmail treats this as the same inbox as `b.mondal0000@gmail.com`.
-
-Freelance profiles, linked from the contact section, the footer, and the JSON-LD `sameAs`:
-
-- Freelancer: https://www.freelancer.com/u/biswajitm024
-- Upwork: https://www.upwork.com/freelancers/~01228b6c590d97c3cc
-- GitHub: https://github.com/sciencenerd-des
-
-## Publish
-
-Push to `main`; GitHub Pages serves the repo root. After a homepage or dashboard change, also redeploy the Cloudflare Worker from this tree (exclude `.git`, this README, and any local Wrangler config). Custom headers live in `_headers`.
+See [tests/portfolio](tests/portfolio/README.md) for the filter, accessibility,
+CSV download, and mobile-layout checks.
