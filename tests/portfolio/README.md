@@ -1,22 +1,39 @@
-# Portfolio browser checks
+# Portfolio checks
 
-Run from this directory with Node 20 or later:
+Use Node 22, Python 3.10+ and Chromium. From the repository root:
 
 ```sh
+python3 scripts/build_pages.py
+python3 tests/portfolio/static_checks.py dist
+cd tests/portfolio
 npm ci
-npx playwright install chromium
-npm test
+npm audit --audit-level=high
+npx --no-install playwright install chromium
+PORTFOLIO_ROOT=../../dist npm test
 ```
 
-The script starts a local server on a free port. It exercises the five portfolio
-routes, fixed KPI benchmarks, dashboard filters and reset, deep-linked
-state, tables, CSV downloads, keyboard access, and reflow at 320px and 390px.
-The Olist checks also cover state comparisons, fixed full-dataset retention,
-and keyboard navigation to the horizontally scrollable cohort heatmap.
-It records screenshots, browser errors, and automated accessibility findings
-in the ignored `evidence/` folder. Automated checks do not replace a full
-manual accessibility review.
+Linux automation can use `playwright install --with-deps chromium`. Set
+`CHROMIUM_PATH` if using a compatible installed Chromium. `QA_FILTER` selects
+checks by name (an empty match fails). The suite tests built routes, images and
+data requests, KPI/filter/reset behavior, link and deep-link navigation, tables,
+CSV exports, keyboard access, axe, and reflow; it captures screenshots at
+390×844, 768×1024, 1440×900 and 1920×1080. The older 320px overflow and keyboard
+checks still run. Results, screenshots and navigation timings are written to
+`evidence/`. Timing measurements are not Lighthouse scores.
 
-Set `CHROMIUM_PATH` to use an installed Chromium. `QA_FILTER` is a regular
-expression selecting which checks to run. `PORTFOLIO_ROOT` overrides the
-default repo root if needed.
+Check an actual public Cloudflare Pages deployment, rather than localhost:
+
+```sh
+PORTFOLIO_URL=https://your-project.pages.dev REQUIRE_PAGES_HEADERS=1 npm test
+```
+
+`PORTFOLIO_URL` must be an HTTPS origin, not a path or authenticated URL.
+`REQUIRE_PAGES_HEADERS=1` checks the production policy and HTTP 404; leave it
+off for hosts that don't implement Cloudflare's `_headers`. To wait for the
+latest deployment rather than smoke-testing the old release, also provide
+`EXPECT_DEPLOYMENT_SHA` (the full commit SHA in the deployed
+`/deployment.json`). GitHub Actions provides this automatically for push-to-main
+smoke when the non-secret repository variable `PORTFOLIO_PRODUCTION_URL` is set.
+The workflow can also be manually dispatched with a public Pages preview URL.
+External links are checked for syntax in CI; the workflow does not require
+unrelated external sites to be online.
