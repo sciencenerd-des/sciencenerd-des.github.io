@@ -143,7 +143,15 @@ try {
     assert.ok(cohortCase.includes(new Intl.NumberFormat('en-US').format(cohortSource.meta.customers)));
     assert.ok(cohortCase.includes(cohortSource.meta.repeat_pct.toFixed(1)+'%'));
     assert.ok(cohortCase.includes(cohortSource.cohort.z[cohortIndex][1].toFixed(2)+'%'));
-    assert.equal(await page.locator('#scopes article').count(),3);
+    assert.deepEqual(await page.locator('#scopes article').evaluateAll(cards=>cards.map(card=>[
+      card.querySelector('h3').textContent,card.querySelector('.home-price').textContent
+    ])), [
+      ['Repeat purchase diagnostic','From ₹15,000 per project'],
+      ['KPI dashboard starter','From ₹20,000 per project'],
+      ['Reconciliation workbook','From ₹12,500 per project']
+    ]);
+    assert.equal(await page.getByRole('link',{name:'See packages and prices'}).getAttribute('href'),'#scopes');
+    assert.equal(await page.getByRole('link',{name:'Request a quote'}).getAttribute('href'),'#contact');
     assert.equal(await page.getByRole('link',{name:'See the cohort example'}).getAttribute('href'),'/dashboards/ecommerce.html#retention');
     assert.ok(await page.locator('a[href^="mailto:"]').count(),'No contact mailto link');
     await page.keyboard.press('Tab');

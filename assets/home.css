@@ -52,6 +52,7 @@
 .home-case h3{font-size:clamp(1.1rem,2.4vw,1.55rem);line-height:1.18;letter-spacing:-.037em}
 .home-case-feature h3{font-size:clamp(1.35rem,2.8vw,2.05rem)}
 .home-case p:not(.home-eyebrow){color:var(--home-muted);max-width:62ch;line-height:1.6;font-size:.93rem}
+.home-price strong{color:var(--home-green);font-size:1.2rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .home-case-foot{border-top:1px solid #cbd9cf;padding-top:11px;margin-top:auto;display:flex;gap:9px 14px;align-items:center;flex-wrap:wrap;justify-content:space-between;color:var(--home-muted);font-size:.78rem}
 .home-case-foot a{font-size:.85rem}
 .home-archive{border-bottom:1px solid var(--home-line);padding-block:16px;color:var(--home-muted);font-size:.87rem}
