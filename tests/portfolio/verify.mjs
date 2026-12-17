@@ -136,6 +136,15 @@ try {
       const target=new URL(path,origin).href;
       assert.ok(await links.evaluateAll((links,url)=>links.some(link=>link.href===url),target),path+' missing homepage link');
     }
+    const cohortSource=await (await page.request.get(origin+'/dashboards/data/ecommerce.json')).json();
+    const cohortIndex=cohortSource.cohort.cohorts.indexOf('2018-05');
+    const cohortCase=await page.locator('.home-case-feature').innerText();
+    assert.ok(cohortCase.includes(new Intl.NumberFormat('en-US').format(cohortSource.meta.repeat)));
+    assert.ok(cohortCase.includes(new Intl.NumberFormat('en-US').format(cohortSource.meta.customers)));
+    assert.ok(cohortCase.includes(cohortSource.meta.repeat_pct.toFixed(1)+'%'));
+    assert.ok(cohortCase.includes(cohortSource.cohort.z[cohortIndex][1].toFixed(2)+'%'));
+    assert.equal(await page.locator('#scopes article').count(),3);
+    assert.equal(await page.getByRole('link',{name:'See the cohort example'}).getAttribute('href'),'/dashboards/ecommerce.html#retention');
     assert.ok(await page.locator('a[href^="mailto:"]').count(),'No contact mailto link');
     await page.keyboard.press('Tab');
     assert.ok(await page.evaluate(()=>document.activeElement.tagName==='A'||document.activeElement.tagName==='BUTTON'),'Keyboard cannot reach an interactive element');
