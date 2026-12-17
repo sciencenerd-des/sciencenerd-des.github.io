@@ -10,6 +10,7 @@ const div = (n,d) => d ? n/d : null;
 const pretty = (x,renderer) => x===null?'—':renderer(x);
 const percentage = x => pretty(x,v=>v.toFixed(2)+'%');
 const cash = x => pretty(x,v=>money.format(v));
+const compactCash = new Intl.NumberFormat('en-US',{style:'currency',currency:'BRL',currencyDisplay:'narrowSymbol',notation:'compact',minimumFractionDigits:2,maximumFractionDigits:2});
 const score = x => pretty(x,v=>v.toFixed(2)+'/5');
 const mk = (title,description,type,labels,series,format,props={}) => ({title,description,type,labels,series,format,...props});
 const sm = (name,values,color) => ({name,values,color});
@@ -47,7 +48,7 @@ function model([baseline,f],{year='all',state='all'}={}) {
   const ratings=[Array(5).fill(0),Array(5).fill(0)];
   for(let i=0;i<d.mi.length;i++) if(sel(d.mi[i],d.si[i])) ratings[d.g[i]][d.s[i]-1]+=d.n[i];
   const reviewCounts=ratings.map(row=>row.reduce((a,b)=>a+b,0));
-  const ratingSeries=[0,1].map(g=>sm(g?'Late':'On time',ratings[g].map(x=>pct(x,reviewCounts[g])),g?'#a85832':'#185b46'));
+  const ratingSeries=[0,1].map(g=>sm(g?'Late':'On time',ratings[g].map(x=>pct(x,reviewCounts[g])),g?'#6ee7ff':'#559aff'));
   const cohorts=baseline.cohort;
   const scatter=markets.filter(m=>m.aov!==null);
   let cumulativeValue=0;
@@ -59,22 +60,22 @@ function model([baseline,f],{year='all',state='all'}={}) {
     context: [year==='all'?'All purchase years':year, state==='all'?'All states':state].join(' · '),
     note: 'Retention remains fixed at the full-dataset level. The comparison charts preserve peer states.',
     kpis: [
-      {label:'Orders',value:count.format(orders),note:'All matching order statuses'},
-      {label:'Delivered merchandise',value:cash(mv),note:'Excludes freight'},
-      {label:'Average order value',value:cash(div(mv,mvn)),note:'Delivered orders with item data'},
+      {label:'Orders',value:count.format(orders),note:'All order statuses'},
+      {label:'Merchandise value',value:mv>=10000?compactCash.format(mv):cash(mv),exact:cash(mv),note:'Excludes freight'},
+      {label:'Avg. order value',value:cash(div(mv,mvn)),note:'Delivered with item data'},
       {label:'On-time delivery',value:percentage(pct(ot,n)),note:count.format(n)+(n===1?' eligible delivery':' eligible deliveries')},
-      {label:'Average review score',value:score(div(sum,reviews)),note:count.format(reviews)+(reviews===1?' reviewed order':' reviewed orders')},
-      {label:'Repeat customers',value:baseline.meta.repeat_pct+'%',note:'Full dataset · unaffected by filters'},
+      {label:'Avg. review score',value:score(div(sum,reviews)),note:count.format(reviews)+(reviews===1?' reviewed order':' reviewed orders')},
+      {label:'Repeat customers',value:baseline.meta.repeat_pct+'%',buyers:baseline.meta.customers,repeat:baseline.meta.repeat},
     ],
     charts:[
       mk('Market size vs. basket value','Year filters; state highlights. High-volume and high-basket markets answer different commercial questions.','scatter',scatter.map(m=>m.label),[sm('Delivered orders',scatter.map(m=>m.n)),sm('Average order value',scatter.map(m=>m.aov))],'brl',{highlight:selectedLabel}),
       mk('Merchandise value by state','Year filters; state highlights. Select a state label to highlight it. The market table shows the cumulative share.','bar',markets.map(m=>m.label),[sm('Share of merchandise value',markets.map(m=>pct(m.mv,regionalValue)))],'percent',{highlight:selectedLabel,filterKey:'state'}),
       mk('Monthly delivered orders','Year and state filter. Follow delivered demand across comparable purchase months.','line',months,[sm('Delivered orders',chartMonths.map(i=>monthly.get(i)?.n??0))],'number'),
       mk('Monthly basket value','Year and state filter. Average order value considers delivered orders with recorded merchandise.','line',months,[sm('Average order value',chartMonths.map(i=>div(monthly.get(i)?.mv,monthly.get(i)?.mvn)))],'brl'),
-      mk('Order timing by weekday','Year and state filter. Peak purchase hours can help inform staffing or campaign timing.','heatmap',Array.from({length:24},(_,i)=>String(i).padStart(2,'0')+':00'),[],'number',{wide:true,heatRows:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((label,i)=>({label,values:timing[i]}))}),
+      mk('Order timing by weekday','Orders by purchase hour (24-hour clock). Year and state filters apply.','heatmap',Array.from({length:24},(_,i)=>String(i).padStart(2,'0')+':00'),[],'number',{wide:true,timing:true,heatRows:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((label,i)=>({label,values:timing[i]}))}),
       mk('On-time delivery by month','Year and state filter. Rate uses delivery-eligible orders; missing denominators are not treated as zero.','line',months,[sm('On-time rate',chartMonths.map(i=>pct(ontime.get(i)?.ot,ontime.get(i)?.n)))],'percent'),
       mk('Review mix: on time vs. late','Year and state filter. Share of reviewed orders within each delivery group. This is not a causal estimate.','bar',['1 star','2 stars','3 stars','4 stars','5 stars'],ratingSeries,'percent'),
-      mk('Cohort retention · all customers','No filters apply. Percent that purchased again in subsequent calendar months. Month 0 is the first purchase by construction.','heatmap',cohorts.age.map(i=>'Month '+i),[],'percent',{wide:true,heatRows:cohorts.cohorts.map((label,i)=>({label,values:cohorts.z[i]}))}),
+      mk('Cohort retention · all customers','Cohorts of 500+ customers. Color shows repeat purchases in months 1–6. Month 0 is the first purchase.','heatmap',cohorts.age.map(i=>'Month '+i),[],'percent',{wide:true,cohort:true,heatRows:cohorts.cohorts.map((label,i)=>({label,values:cohorts.z[i]}))}),
     ],
     table:{title:'Market detail · year-filtered, all states',columns:['State','Delivered orders','Merchandise value','Share of value','Cumulative share','Basket value'],rows:marketRows},
   };

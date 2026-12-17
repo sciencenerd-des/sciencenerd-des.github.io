@@ -1,0 +1,22 @@
+// Connect to himalaya.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Expeditions
+SUM([expeditions])
+
+// KPI Climbers
+SUM([climbers])
+
+// KPI Deaths
+SUM([fatalities])
+
+// KPI Fatalities
+IF SUM([climbers]) > 0 THEN (1000 * SUM([fatalities])) / SUM([climbers]) END
+
+// KPI Summit success
+IF SUM([climbers]) > 0 THEN (100 * SUM([summits])) / SUM([climbers]) END
+
+// expeditions by peak
+{ FIXED [peak] : SUM([expeditions]) }
+
+// expeditions across all groups
+{ FIXED : SUM([expeditions]) }

@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Global Energy Mix &amp; CO₂ Intensity Transition | Biswajit Mondal</title>
+<meta name="description" content="Where is output growing faster than emissions, and how have renewable and nuclear shares changed?"><meta name="theme-color" content="#040711">
+<link rel="canonical" href="https://sciencenerd-des.github.io/dashboards/owid-energy.html"><link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/dm-sans.woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/dashboard.css">
+<meta property="og:type" content="website"><meta property="og:title" content="Global Energy Mix &amp; CO₂ Intensity Transition"><meta property="og:description" content="Where is output growing faster than emissions, and how have renewable and nuclear shares changed?"><meta property="og:url" content="https://sciencenerd-des.github.io/dashboards/owid-energy.html">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="container site-header-inner">
+<a class="site-brand" href="/" aria-label="Biswajit Mondal home"><img width="59" height="34" src="/assets/mark.svg" alt="BM"></a>
+<span class="location"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25"><circle cx="10" cy="10" r="9"/><ellipse cx="10" cy="10" rx="4" ry="9"/><path d="M1 10h18"/></svg>Kolkata, IN <time id="clock"></time></span>
+<nav class="site-nav" aria-label="Main navigation"><a href="/#work">Work</a><a href="/dashboards/" aria-current="true">Dashboards</a><a href="/#skills">Skills</a><a href="/#approach">Approach</a><a href="/#prices">Prices</a></nav>
+<a class="contact-link" href="/#contact">Let’s talk <span aria-hidden="true">↗</span></a>
+<button id="menu" type="button" aria-expanded="false" aria-label="Navigation menu" hidden><i></i><i></i></button>
+</div></header>
+<script type="module" src="/assets/site.js"></script>
+<main class="container" id="main" data-dashboard="owid-energy">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Portfolio</a><span aria-hidden="true">/</span><a href="/dashboards/">Dashboards</a><span aria-hidden="true">/</span><span aria-current="page">Global Energy Mix &amp; CO₂ Intensity Transition</span></nav>
+<header class="dash-hero"><div><p class="eyebrow">10 / Finance &amp; Macro</p><h1>Global Energy Mix &amp; CO₂ Intensity Transition</h1><p>Where is output growing faster than emissions, and how have renewable and nuclear shares changed?</p></div><div class="hero-meta"><p class="eyebrow">Dataset</p><strong>Our World in Data · 13 economies · 1990–2022</strong><span>Public historical data</span><a href="#code">Jump to code ↓</a><br><a href="#methodology">Source and methodology ↓</a></div></header>
+<p id="dashboard-loading" class="dash-message" role="status">Loading dashboard data…</p>
+<noscript><p class="dash-message">Enable JavaScript to filter and explore this dashboard. Dataset notes are available below.</p></noscript>
+<div id="dashboard-content" hidden>
+<form class="filter-bar" id="dashboard-filters" aria-label="Dashboard filters"></form>
+<p class="filter-status" id="dashboard-status" role="status"></p>
+<p class="filter-note" data-filter-note hidden></p>
+<section aria-labelledby="measures-title"><h2 class="section-heading" id="measures-title">Key measures</h2><p class="chart-desc">Measures update with all three filters.</p><div class="dashboard-kpis" data-kpis></div></section>
+<section aria-labelledby="charts-title"><h2 class="section-heading" id="charts-title">Analysis</h2><div class="dashboard-charts" data-charts></div></section>
+
+<section class="dashboard-extra" aria-label="Detailed results" data-extra hidden></section>
+</div>
+<section id="code" aria-labelledby="code-title"><p class="eyebrow">Reproducible analysis</p>
+<h2 id="code-title" class="section-heading">Code across six tools</h2>
+<p class="chart-desc">Run the Python build from the repository root. The other examples use raw_data/owid-energy.csv to recreate the full-sample measures. BI files are implementation examples. <a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/README.md">Build instructions</a></p>
+<details><summary>Python</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/build_owid-energy.py">scripts/build_owid-energy.py ↗</a></header><pre tabindex="0" aria-label="scripts/build_owid-energy.py"><code>import pandas as pd
+from pipeline import RAW, keys, publish
+
+regions = {
+    "Asia": "IND CHN JPN IDN",
+    "Europe": "GBR DEU FRA",
+    "Americas": "USA CAN MEX BRA",
+    "Africa": "ZAF",
+    "Oceania": "AUS",
+}
+lookup = {iso: region for region, codes in regions.items() for iso in codes.split()}
+join = ["iso_code", "year"]
+energy = pd.read_csv(
+    RAW / "energy.csv",
+    usecols=join + ["country", "gdp", "renewables_share_energy", "nuclear_share_energy"],
+)
+carbon = pd.read_csv(RAW / "co2.csv", usecols=join + ["co2"])
+
+
+def scope(df):
+    d = df[df.iso_code.isin(lookup) &amp; df.year.between(1990, 2022)]
+    keys(d, join)
+    return d
+
+
+d = scope(energy).merge(scope(carbon), on=join, validate="1:1", how="outer").dropna()
+assert len(d) == len(lookup) * 33
+d["decade"] = (d.year // 10 * 10).astype(str) + "s"
+d["region"] = d.iso_code.map(lookup)
+d["observations"] = 1
+d["gdp_bn"] = d.gdp / 1e9
+d.rename(
+    columns={"renewables_share_energy": "renewables", "nuclear_share_energy": "nuclear"},
+    inplace=True,
+)
+publish(
+    "owid-energy",
+    d,
+    "region country decade year",
+    "observations gdp_bn co2 renewables nuclear",
+    len(energy) + len(carbon),
+    energy=len(energy),
+    carbon=len(carbon),
+    excluded=len(energy) + len(carbon) - 2 * len(d),
+)
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/pipeline.py">scripts/pipeline.py ↗</a></header><pre tabindex="0" aria-label="scripts/pipeline.py"><code>"""Shared controls. Keep source records and local BI extracts outside the site."""
+
+from pathlib import Path
+from zipfile import ZipFile
+import json
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "raw_data"
+DATA = ROOT / "dashboards/data"
+
+
+def csv(archive, member, **kwargs):
+    with ZipFile(RAW / archive) as bundle, bundle.open(member) as stream:
+        return pd.read_csv(stream, **kwargs)
+
+
+def keys(frame, fields):
+    missing = frame[fields].isna().any(axis=1).sum()
+    duplicates = frame.duplicated(fields).sum()
+    print(f"{fields} • {len(frame):,} rows, {missing} missing keys, {duplicates} duplicates")
+    if missing or duplicates:
+        raise ValueError("Invalid grain. Resolve source keys before aggregating.")
+
+
+def publish(slug, frame, dimensions, measures, raw, *, original=False, **audit):
+    dims, cols = dimensions.split(), measures.split()
+    frame = frame.copy()
+    frame[cols] = frame[cols].apply(pd.to_numeric)
+    if frame[dims + cols].isna().any().any() or not np.isfinite(frame[cols]).all().all():
+        raise ValueError("Missing dimension or non-finite measure")
+    grouped = frame.groupby(dims, as_index=False, observed=True, sort=True)[cols].sum()
+    keys(grouped, dims)
+    grouped[cols] = grouped[cols].round(8)
+    totals = grouped[cols].sum()
+    np.testing.assert_allclose(frame[cols].sum(), totals, rtol=1e-10, atol=1e-5)
+    report = dict(raw=raw, groups=len(grouped), **audit, totals=totals.round(6).to_dict())
+    print(slug, json.dumps(report, ensure_ascii=False))
+    grouped.to_csv(RAW / (slug + ".csv"), index=False)
+    if not original:
+        payload = dict(dimensions=dims, measures=cols, audit=report, rows=grouped.values.tolist())
+        (DATA / (slug + ".json")).write_text(
+            json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n"
+        )
+</code></pre></article>
+</details>
+<details><summary>R</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/r/analyze_owid-energy.R">scripts/r/analyze_owid-energy.R ↗</a></header><pre tabindex="0" aria-label="scripts/r/analyze_owid-energy.R"><code># Run the Python build first, then run from the repository root.
+library(dplyr)
+facts &lt;- read.csv("raw_data/owid-energy.csv", na.strings = "", check.names = FALSE)
+stopifnot(!anyNA(facts), !anyDuplicated(facts[c("region", "country", "decade", "year")]))
+stopifnot(isTRUE(all.equal(sum(facts$observations), 429.0, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$gdp_bn), 1677302.149408, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$co2), 633499.817, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$renewables), 4439.544, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$nuclear), 2777.583, tolerance=1e-7)))
+headline &lt;- summarise(facts,
+  sample = sum(facts$observations),
+  intensity = if (sum(facts$gdp_bn) &gt; 0) (1 * sum(facts$co2)) / sum(facts$gdp_bn) else NA_real_,
+  renewable = if (sum(facts$observations) &gt; 0) (1 * sum(facts$renewables)) / sum(facts$observations) else NA_real_,
+  atomic = if (sum(facts$observations) &gt; 0) (1 * sum(facts$nuclear)) / sum(facts$observations) else NA_real_)
+print(as.data.frame(headline), digits = 12)
+# Machine-readable parity check against the dashboard model.
+if (nzchar(Sys.getenv("KPI_OUT"))) write.csv(headline, file.path(Sys.getenv("KPI_OUT"), "owid-energy.csv"), row.names=FALSE)
+# Exploratory variation in observations across country groups at the exported grain.
+# The interval describes the mean group total, not individual observations.
+groups &lt;- facts |&gt; group_by(country) |&gt; summarise(amount = sum(observations), .groups = "drop")
+if (nrow(groups) &gt; 1 &amp;&amp; sd(groups$amount) &gt; 0) print(t.test(groups$amount)$conf.int)
+</code></pre></article>
+</details>
+<details><summary>Databricks</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/owid-energy_lakehouse.py">bi/databricks/owid-energy_lakehouse.py ↗</a></header><pre tabindex="0" aria-label="bi/databricks/owid-energy_lakehouse.py"><code># Databricks notebook source
+# Lakeflow Python pipeline. Set target catalog analytics, schema portfolio.
+# Upload the Python extract to the incoming Unity Catalog volume.
+import dlt
+from pyspark.sql import functions as F
+
+# COMMAND ----------
+@dlt.table(name="owid_energy_bronze")
+def bronze():
+    return (spark.read.option("header", True).option("multiLine", True)
+            .option("escape", '"').schema("`region` STRING, `country` STRING, `decade` STRING, `year` STRING, `observations` DOUBLE, `gdp_bn` DOUBLE, `co2` DOUBLE, `renewables` DOUBLE, `nuclear` DOUBLE")
+            .csv("/Volumes/analytics/portfolio/incoming/owid-energy.csv"))
+
+# COMMAND ----------
+@dlt.table(name="owid_energy_silver")
+@dlt.expect_or_drop("complete_owid_energy", "`region` IS NOT NULL AND `country` IS NOT NULL AND `decade` IS NOT NULL AND `year` IS NOT NULL AND `observations` IS NOT NULL AND `gdp_bn` IS NOT NULL AND `co2` IS NOT NULL AND `renewables` IS NOT NULL AND `nuclear` IS NOT NULL")
+def silver():
+    return dlt.read("owid_energy_bronze").dropDuplicates(['region', 'country', 'decade', 'year'])
+
+# COMMAND ----------
+@dlt.table(name="owid_energy_gold", cluster_by=["country"])
+def gold():
+    return dlt.read("owid_energy_silver").groupBy(*['region', 'country', 'decade', 'year']).agg(
+        F.sum("observations").alias("observations"),
+        F.sum("gdp_bn").alias("gdp_bn"),
+        F.sum("co2").alias("co2"),
+        F.sum("renewables").alias("renewables"),
+        F.sum("nuclear").alias("nuclear"))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/owid-energy_dbsql.sql">bi/databricks/owid-energy_dbsql.sql ↗</a></header><pre tabindex="0" aria-label="bi/databricks/owid-energy_dbsql.sql"><code>-- Run after the pipeline. Use a managed Delta table for a clustered serving copy.
+CREATE OR REPLACE TABLE analytics.portfolio.owid_energy_report
+USING DELTA CLUSTER BY (`country`) AS
+SELECT * FROM analytics.portfolio.owid_energy_gold;
+
+SELECT
+  SUM(`observations`) AS `Country-years`,
+  try_divide(1 * SUM(`co2`), SUM(`gdp_bn`)) AS `CO₂ intensity`,
+  try_divide(1 * SUM(`renewables`), SUM(`observations`)) AS `Renewables`,
+  try_divide(1 * SUM(`nuclear`), SUM(`observations`)) AS `Nuclear`
+FROM analytics.portfolio.owid_energy_report;
+
+SELECT `country`,
+  SUM(`observations`) AS `Country-years`,
+  try_divide(1 * SUM(`co2`), SUM(`gdp_bn`)) AS `CO₂ intensity`,
+  try_divide(1 * SUM(`renewables`), SUM(`observations`)) AS `Renewables`,
+  try_divide(1 * SUM(`nuclear`), SUM(`observations`)) AS `Nuclear`
+FROM analytics.portfolio.owid_energy_report
+GROUP BY `country` ORDER BY 2 DESC;
+</code></pre></article>
+</details>
+<details><summary>Excel</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/excel/owid-energy.txt">bi/excel/owid-energy.txt ↗</a></header><pre tabindex="0" aria-label="bi/excel/owid-energy.txt"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "owid-energy.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"region", type text}, {"country", type text}, {"decade", type text}, {"year", type text}, {"observations", type number}, {"gdp_bn", type number}, {"co2", type number}, {"renewables", type number}, {"nuclear", type number}}, "en-US")
+in
+    Typed
+
+Excel 365 · use number format for rates already multiplied by 100
+Country-years
+=SUM(Facts[observations])
+CO₂ intensity
+=IFERROR((1 * SUM(Facts[co2]))/SUM(Facts[gdp_bn]),"")
+Renewables
+=IFERROR((1 * SUM(Facts[renewables]))/SUM(Facts[observations]),"")
+Nuclear
+=IFERROR((1 * SUM(Facts[nuclear]))/SUM(Facts[observations]),"")
+
+A2 · country list
+=SORT(UNIQUE(Facts[country]))
+B2 · observations by country
+=SUMIFS(Facts[observations],Facts[country],A2#)
+D2 · enter a value from A2#, then in E2
+=XLOOKUP(D2,A2#,B2#,"No match")
+</code></pre></article>
+</details>
+<details><summary>Power BI</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/owid-energy_measures.dax">bi/powerbi/owid-energy_measures.dax ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/owid-energy_measures.dax"><code>// Create each measure separately. Percentages are in percentage points.
+KPI Country-years = SUM(Facts[observations])
+
+KPI CO₂ intensity = DIVIDE(1 * SUM(Facts[co2]), SUM(Facts[gdp_bn]))
+
+KPI Renewables = DIVIDE(1 * SUM(Facts[renewables]), SUM(Facts[observations]))
+
+KPI Nuclear = DIVIDE(1 * SUM(Facts[nuclear]), SUM(Facts[observations]))
+
+KPI Country-years across country = CALCULATE([KPI Country-years], REMOVEFILTERS(Facts[country]))
+
+// Calculated column on Facts. Relate it to a marked, contiguous Calendar[Date].
+PeriodStart = DATE(VALUE(Facts[year]), 1, 1)
+
+KPI Country-years prior year = CALCULATE([KPI Country-years], SAMEPERIODLASTYEAR('Calendar'[Date]))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/owid-energy.pq">bi/powerbi/owid-energy.pq ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/owid-energy.pq"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "owid-energy.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"region", type text}, {"country", type text}, {"decade", type text}, {"year", type text}, {"observations", type number}, {"gdp_bn", type number}, {"co2", type number}, {"renewables", type number}, {"nuclear", type number}}, "en-US")
+in
+    Typed
+</code></pre></article>
+</details>
+<details><summary>Tableau</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/tableau/owid-energy_calculations.txt">bi/tableau/owid-energy_calculations.txt ↗</a></header><pre tabindex="0" aria-label="bi/tableau/owid-energy_calculations.txt"><code>// Connect to owid-energy.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Country-years
+SUM([observations])
+
+// KPI CO₂ intensity
+IF SUM([gdp_bn]) &gt; 0 THEN (1 * SUM([co2])) / SUM([gdp_bn]) END
+
+// KPI Renewables
+IF SUM([observations]) &gt; 0 THEN (1 * SUM([renewables])) / SUM([observations]) END
+
+// KPI Nuclear
+IF SUM([observations]) &gt; 0 THEN (1 * SUM([nuclear])) / SUM([observations]) END
+
+// observations by country
+{ FIXED [country] : SUM([observations]) }
+
+// observations across all groups
+{ FIXED : SUM([observations]) }
+</code></pre></article>
+</details>
+</section>
+<section class="methodology" aria-labelledby="methodology-heading" id="methodology">
+<p class="eyebrow">How to read the figures</p>
+<h2 class="section-heading" id="methodology-heading">Source and methodology</h2>
+<p><strong>Our World in Data · 13 economies · 1990–2022</strong> · 79,646 input rows · 429 dashboard groups</p>
+<p><a href="https://raw.githubusercontent.com/owid/energy-data/master/owid-energy-data.csv">energy.csv</a> · <a href="https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv">co2.csv</a></p><ul><li>Join 23,377 energy and 56,269 CO₂ records by ISO code and year. Keep a balanced panel of 429 country-years with GDP and both primary energy shares. Regions include only the named sample economies.</li><li>Intensity divides territorial fossil and industrial CO₂ in million tonnes by GDP in billions of international dollars. Share averages weight country-years equally. Compare indices from the first selected year. Changes do not establish a causal role for the energy mix.</li></ul>
+<p><strong>License and attribution</strong> · OWID-authored data is CC BY 4.0. Underlying providers retain their terms, including the Global Carbon Project, Energy Institute and Maddison Project.</p>
+<p><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/sources.json">Source URLs and snapshot checksums ↗</a> · <a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/assets/models/owid-energy.js">Chart model ↗</a></p>
+</section>
+<nav class="breadcrumb" aria-label="More work"><a href="/dashboards/">All dashboards</a><span aria-hidden="true">/</span><a href="/#work">Selected work</a></nav>
+</main>
+<footer class="site-footer"><div class="container site-footer-inner"><span>Biswajit Mondal · Kolkata, India</span><nav aria-label="Footer navigation"><a href="/#work">Selected work</a><a href="/#contact">Contact</a><a href="https://github.com/sciencenerd-des">GitHub</a></nav></div></footer>
+<script type="module" src="/assets/dashboard.js"></script>
+</body></html>

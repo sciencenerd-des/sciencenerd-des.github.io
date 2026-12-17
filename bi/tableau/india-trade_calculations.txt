@@ -1,0 +1,22 @@
+// Connect to india-trade.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Trade value
+SUM([value])
+
+// KPI Exports
+SUM([exports])
+
+// KPI Imports
+SUM([imports])
+
+// KPI Net contribution
+SUM([balance])
+
+// KPI Import share
+IF SUM([value]) > 0 THEN (100 * SUM([imports])) / SUM([value]) END
+
+// value by partner
+{ FIXED [partner] : SUM([value]) }
+
+// value across all groups
+{ FIXED : SUM([value]) }

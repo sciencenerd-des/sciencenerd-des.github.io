@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commercial Margin &amp; Discount Sensitivity | Biswajit Mondal</title>
+<meta name="description" content="Which regions and sub-categories lose margin despite high sales? Compare profit across discount bands."><meta name="theme-color" content="#040711">
+<link rel="canonical" href="https://sciencenerd-des.github.io/dashboards/superstore.html"><link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/dm-sans.woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/dashboard.css">
+<meta property="og:type" content="website"><meta property="og:title" content="Commercial Margin &amp; Discount Sensitivity"><meta property="og:description" content="Which regions and sub-categories lose margin despite high sales? Compare profit across discount bands."><meta property="og:url" content="https://sciencenerd-des.github.io/dashboards/superstore.html">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="container site-header-inner">
+<a class="site-brand" href="/" aria-label="Biswajit Mondal home"><img width="59" height="34" src="/assets/mark.svg" alt="BM"></a>
+<span class="location"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25"><circle cx="10" cy="10" r="9"/><ellipse cx="10" cy="10" rx="4" ry="9"/><path d="M1 10h18"/></svg>Kolkata, IN <time id="clock"></time></span>
+<nav class="site-nav" aria-label="Main navigation"><a href="/#work">Work</a><a href="/dashboards/" aria-current="true">Dashboards</a><a href="/#skills">Skills</a><a href="/#approach">Approach</a><a href="/#prices">Prices</a></nav>
+<a class="contact-link" href="/#contact">Let’s talk <span aria-hidden="true">↗</span></a>
+<button id="menu" type="button" aria-expanded="false" aria-label="Navigation menu" hidden><i></i><i></i></button>
+</div></header>
+<script type="module" src="/assets/site.js"></script>
+<main class="container" id="main" data-dashboard="superstore">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Portfolio</a><span aria-hidden="true">/</span><a href="/dashboards/">Dashboards</a><span aria-hidden="true">/</span><span aria-current="page">Commercial Margin &amp; Discount Sensitivity</span></nav>
+<header class="dash-hero"><div><p class="eyebrow">06 / Commercial</p><h1>Commercial Margin &amp; Discount Sensitivity</h1><p>Which regions and sub-categories lose margin despite high sales? Compare profit across discount bands.</p></div><div class="hero-meta"><p class="eyebrow">Dataset</p><strong>Tableau Sample Superstore · 2014–2017</strong><span>Fictional benchmark · Educational use</span><a href="#code">Jump to code ↓</a><br><a href="#methodology">Source and methodology ↓</a></div></header>
+<p id="dashboard-loading" class="dash-message" role="status">Loading dashboard data…</p>
+<noscript><p class="dash-message">Enable JavaScript to filter and explore this dashboard. Dataset notes are available below.</p></noscript>
+<div id="dashboard-content" hidden>
+<form class="filter-bar" id="dashboard-filters" aria-label="Dashboard filters"></form>
+<p class="filter-status" id="dashboard-status" role="status"></p>
+<p class="filter-note" data-filter-note hidden></p>
+<section aria-labelledby="measures-title"><h2 class="section-heading" id="measures-title">Key measures</h2><p class="chart-desc">Measures update with all three filters.</p><div class="dashboard-kpis" data-kpis></div></section>
+<section aria-labelledby="charts-title"><h2 class="section-heading" id="charts-title">Analysis</h2><div class="dashboard-charts" data-charts></div></section>
+
+<section class="dashboard-extra" aria-label="Detailed results" data-extra hidden></section>
+</div>
+<section id="code" aria-labelledby="code-title"><p class="eyebrow">Reproducible analysis</p>
+<h2 id="code-title" class="section-heading">Code across six tools</h2>
+<p class="chart-desc">Run the Python build from the repository root. The other examples use raw_data/superstore.csv to recreate the full-sample measures. BI files are implementation examples. <a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/README.md">Build instructions</a></p>
+<details><summary>Python</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/build_superstore.py">scripts/build_superstore.py ↗</a></header><pre tabindex="0" aria-label="scripts/build_superstore.py"><code>"""Tableau educational benchmark, not an operating retailer."""
+
+import pandas as pd
+from pipeline import csv, keys, publish
+
+d = csv("store.zip", "Sample - Superstore.csv", encoding="cp1252")
+keys(d, ["Row ID"])
+d["year"] = pd.to_datetime(d["Order Date"], format="%m/%d/%Y").dt.year
+d["band"] = pd.cut(
+    d.Discount,
+    [-1, 0, 0.1, 0.2, 0.3, 0.5, 1],
+    labels=["0%", "1–10%", "11–20%", "21–30%", "31–50%", "51–100%"],
+)
+d["lines"] = 1
+d = d.rename(columns={"Sub-Category": "subcategory"}).rename(columns=str.lower)
+publish(
+    "superstore",
+    d,
+    "year region category subcategory band",
+    "lines sales profit quantity",
+    len(d),
+    excluded=0,
+)
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/pipeline.py">scripts/pipeline.py ↗</a></header><pre tabindex="0" aria-label="scripts/pipeline.py"><code>"""Shared controls. Keep source records and local BI extracts outside the site."""
+
+from pathlib import Path
+from zipfile import ZipFile
+import json
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "raw_data"
+DATA = ROOT / "dashboards/data"
+
+
+def csv(archive, member, **kwargs):
+    with ZipFile(RAW / archive) as bundle, bundle.open(member) as stream:
+        return pd.read_csv(stream, **kwargs)
+
+
+def keys(frame, fields):
+    missing = frame[fields].isna().any(axis=1).sum()
+    duplicates = frame.duplicated(fields).sum()
+    print(f"{fields} • {len(frame):,} rows, {missing} missing keys, {duplicates} duplicates")
+    if missing or duplicates:
+        raise ValueError("Invalid grain. Resolve source keys before aggregating.")
+
+
+def publish(slug, frame, dimensions, measures, raw, *, original=False, **audit):
+    dims, cols = dimensions.split(), measures.split()
+    frame = frame.copy()
+    frame[cols] = frame[cols].apply(pd.to_numeric)
+    if frame[dims + cols].isna().any().any() or not np.isfinite(frame[cols]).all().all():
+        raise ValueError("Missing dimension or non-finite measure")
+    grouped = frame.groupby(dims, as_index=False, observed=True, sort=True)[cols].sum()
+    keys(grouped, dims)
+    grouped[cols] = grouped[cols].round(8)
+    totals = grouped[cols].sum()
+    np.testing.assert_allclose(frame[cols].sum(), totals, rtol=1e-10, atol=1e-5)
+    report = dict(raw=raw, groups=len(grouped), **audit, totals=totals.round(6).to_dict())
+    print(slug, json.dumps(report, ensure_ascii=False))
+    grouped.to_csv(RAW / (slug + ".csv"), index=False)
+    if not original:
+        payload = dict(dimensions=dims, measures=cols, audit=report, rows=grouped.values.tolist())
+        (DATA / (slug + ".json")).write_text(
+            json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n"
+        )
+</code></pre></article>
+</details>
+<details><summary>R</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/r/analyze_superstore.R">scripts/r/analyze_superstore.R ↗</a></header><pre tabindex="0" aria-label="scripts/r/analyze_superstore.R"><code># Run the Python build first, then run from the repository root.
+library(dplyr)
+facts &lt;- read.csv("raw_data/superstore.csv", na.strings = "", check.names = FALSE)
+stopifnot(!anyNA(facts), !anyDuplicated(facts[c("year", "region", "category", "subcategory", "band")]))
+stopifnot(isTRUE(all.equal(sum(facts$lines), 9994.0, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$sales), 2297200.8603, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$profit), 286397.0217, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$quantity), 37873.0, tolerance=1e-7)))
+headline &lt;- summarise(facts,
+  volume = sum(facts$lines),
+  revenue = sum(facts$sales),
+  earnings = sum(facts$profit),
+  margin = if (sum(facts$sales) &gt; 0) (100 * sum(facts$profit)) / sum(facts$sales) else NA_real_)
+print(as.data.frame(headline), digits = 12)
+# Machine-readable parity check against the dashboard model.
+if (nzchar(Sys.getenv("KPI_OUT"))) write.csv(headline, file.path(Sys.getenv("KPI_OUT"), "superstore.csv"), row.names=FALSE)
+# Exploratory variation in lines across region groups at the exported grain.
+# The interval describes the mean group total, not individual observations.
+groups &lt;- facts |&gt; group_by(region) |&gt; summarise(amount = sum(lines), .groups = "drop")
+if (nrow(groups) &gt; 1 &amp;&amp; sd(groups$amount) &gt; 0) print(t.test(groups$amount)$conf.int)
+</code></pre></article>
+</details>
+<details><summary>Databricks</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/superstore_lakehouse.py">bi/databricks/superstore_lakehouse.py ↗</a></header><pre tabindex="0" aria-label="bi/databricks/superstore_lakehouse.py"><code># Databricks notebook source
+# Lakeflow Python pipeline. Set target catalog analytics, schema portfolio.
+# Upload the Python extract to the incoming Unity Catalog volume.
+import dlt
+from pyspark.sql import functions as F
+
+# COMMAND ----------
+@dlt.table(name="superstore_bronze")
+def bronze():
+    return (spark.read.option("header", True).option("multiLine", True)
+            .option("escape", '"').schema("`year` STRING, `region` STRING, `category` STRING, `subcategory` STRING, `band` STRING, `lines` DOUBLE, `sales` DOUBLE, `profit` DOUBLE, `quantity` DOUBLE")
+            .csv("/Volumes/analytics/portfolio/incoming/superstore.csv"))
+
+# COMMAND ----------
+@dlt.table(name="superstore_silver")
+@dlt.expect_or_drop("complete_superstore", "`year` IS NOT NULL AND `region` IS NOT NULL AND `category` IS NOT NULL AND `subcategory` IS NOT NULL AND `band` IS NOT NULL AND `lines` IS NOT NULL AND `sales` IS NOT NULL AND `profit` IS NOT NULL AND `quantity` IS NOT NULL")
+def silver():
+    return dlt.read("superstore_bronze").dropDuplicates(['year', 'region', 'category', 'subcategory', 'band'])
+
+# COMMAND ----------
+@dlt.table(name="superstore_gold", cluster_by=["region"])
+def gold():
+    return dlt.read("superstore_silver").groupBy(*['year', 'region', 'category', 'subcategory', 'band']).agg(
+        F.sum("lines").alias("lines"),
+        F.sum("sales").alias("sales"),
+        F.sum("profit").alias("profit"),
+        F.sum("quantity").alias("quantity"))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/superstore_dbsql.sql">bi/databricks/superstore_dbsql.sql ↗</a></header><pre tabindex="0" aria-label="bi/databricks/superstore_dbsql.sql"><code>-- Run after the pipeline. Use a managed Delta table for a clustered serving copy.
+CREATE OR REPLACE TABLE analytics.portfolio.superstore_report
+USING DELTA CLUSTER BY (`region`) AS
+SELECT * FROM analytics.portfolio.superstore_gold;
+
+SELECT
+  SUM(`lines`) AS `Order lines`,
+  SUM(`sales`) AS `Sales`,
+  SUM(`profit`) AS `Profit`,
+  try_divide(100 * SUM(`profit`), SUM(`sales`)) AS `Margin`
+FROM analytics.portfolio.superstore_report;
+
+SELECT `region`,
+  SUM(`lines`) AS `Order lines`,
+  SUM(`sales`) AS `Sales`,
+  SUM(`profit`) AS `Profit`,
+  try_divide(100 * SUM(`profit`), SUM(`sales`)) AS `Margin`
+FROM analytics.portfolio.superstore_report
+GROUP BY `region` ORDER BY 2 DESC;
+</code></pre></article>
+</details>
+<details><summary>Excel</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/excel/superstore.txt">bi/excel/superstore.txt ↗</a></header><pre tabindex="0" aria-label="bi/excel/superstore.txt"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "superstore.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"year", type text}, {"region", type text}, {"category", type text}, {"subcategory", type text}, {"band", type text}, {"lines", type number}, {"sales", type number}, {"profit", type number}, {"quantity", type number}}, "en-US")
+in
+    Typed
+
+Excel 365 · use number format for rates already multiplied by 100
+Order lines
+=SUM(Facts[lines])
+Sales
+=SUM(Facts[sales])
+Profit
+=SUM(Facts[profit])
+Margin
+=IFERROR((100 * SUM(Facts[profit]))/SUM(Facts[sales]),"")
+
+A2 · region list
+=SORT(UNIQUE(Facts[region]))
+B2 · lines by region
+=SUMIFS(Facts[lines],Facts[region],A2#)
+D2 · enter a value from A2#, then in E2
+=XLOOKUP(D2,A2#,B2#,"No match")
+</code></pre></article>
+</details>
+<details><summary>Power BI</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/superstore_measures.dax">bi/powerbi/superstore_measures.dax ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/superstore_measures.dax"><code>// Create each measure separately. Percentages are in percentage points.
+KPI Order lines = SUM(Facts[lines])
+
+KPI Sales = SUM(Facts[sales])
+
+KPI Profit = SUM(Facts[profit])
+
+KPI Margin = DIVIDE(100 * SUM(Facts[profit]), SUM(Facts[sales]))
+
+KPI Order lines across region = CALCULATE([KPI Order lines], REMOVEFILTERS(Facts[region]))
+
+// Calculated column on Facts. Relate it to a marked, contiguous Calendar[Date].
+PeriodStart = DATE(VALUE(Facts[year]), 1, 1)
+
+KPI Order lines prior year = CALCULATE([KPI Order lines], SAMEPERIODLASTYEAR('Calendar'[Date]))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/superstore.pq">bi/powerbi/superstore.pq ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/superstore.pq"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "superstore.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"year", type text}, {"region", type text}, {"category", type text}, {"subcategory", type text}, {"band", type text}, {"lines", type number}, {"sales", type number}, {"profit", type number}, {"quantity", type number}}, "en-US")
+in
+    Typed
+</code></pre></article>
+</details>
+<details><summary>Tableau</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/tableau/superstore_calculations.txt">bi/tableau/superstore_calculations.txt ↗</a></header><pre tabindex="0" aria-label="bi/tableau/superstore_calculations.txt"><code>// Connect to superstore.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Order lines
+SUM([lines])
+
+// KPI Sales
+SUM([sales])
+
+// KPI Profit
+SUM([profit])
+
+// KPI Margin
+IF SUM([sales]) &gt; 0 THEN (100 * SUM([profit])) / SUM([sales]) END
+
+// lines by region
+{ FIXED [region] : SUM([lines]) }
+
+// lines across all groups
+{ FIXED : SUM([lines]) }
+</code></pre></article>
+</details>
+</section>
+<section class="methodology" aria-labelledby="methodology-heading" id="methodology">
+<p class="eyebrow">How to read the figures</p>
+<h2 class="section-heading" id="methodology-heading">Source and methodology</h2>
+<p><strong>Tableau Sample Superstore · 2014–2017</strong> · 9,994 input rows · 565 dashboard groups</p>
+<p><a href="https://www.kaggle.com/api/v1/datasets/download/vivek468/superstore-dataset-final">store.zip</a> · <a href="https://www.kaggle.com/datasets/vivek468/superstore-dataset-final">Kaggle listing</a></p><ul><li>Fictional retail benchmark. The 9,994 rows are order lines keyed by Row ID. Margin divides total profit by sales. Discount groups use the line discount and include the upper bound.</li><li>Mix, region and product costs can influence margin. Observed differences do not identify the effect of changing a discount.</li></ul>
+<p><strong>License and attribution</strong> · Vivek468’s Kaggle listing specifies educational use only. Credit to Tableau and the original creators.</p>
+<p><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/sources.json">Source URLs and snapshot checksums ↗</a> · <a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/assets/models/superstore.js">Chart model ↗</a></p>
+</section>
+<nav class="breadcrumb" aria-label="More work"><a href="/dashboards/">All dashboards</a><span aria-hidden="true">/</span><a href="/#work">Selected work</a></nav>
+</main>
+<footer class="site-footer"><div class="container site-footer-inner"><span>Biswajit Mondal · Kolkata, India</span><nav aria-label="Footer navigation"><a href="/#work">Selected work</a><a href="/#contact">Contact</a><a href="https://github.com/sciencenerd-des">GitHub</a></nav></div></footer>
+<script type="module" src="/assets/dashboard.js"></script>
+</body></html>

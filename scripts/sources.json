@@ -1,0 +1,98 @@
+{
+  "himalaya": {
+    "mountains.zip": {
+      "url": "https://www.kaggle.com/api/v1/datasets/download/siddharth0935/himalayan-expeditions?datasetVersionNumber=1",
+      "sha256": "095cf6df0762392a4603ed37e70e23b2ff06539d8f77ff74ae54784268198bd9"
+    }
+  },
+  "india-trade": {
+    "trade2.zip": {
+      "url": "https://www.kaggle.com/api/v1/datasets/download/lakshyaag/india-trade-data",
+      "sha256": "4b662a5439d6675a78827ce9f13b0e96d52e32edf6f8fc2b97dcc9537b0b5e4b"
+    }
+  },
+  "superstore": {
+    "store.zip": {
+      "url": "https://www.kaggle.com/api/v1/datasets/download/vivek468/superstore-dataset-final",
+      "sha256": "574f496defdabce0f4cbe717c4af39af8e555e06b24a8ceb6f418632f48e7d32"
+    }
+  },
+  "cfpb-complaints": {
+    "cfpb22.csv": {
+      "url": "https://www.consumerfinance.gov/data-research/consumer-complaints/search/api/v1/?date_received_min=2022-01-01&date_received_max=2022-01-31&format=csv&no_aggs=true&size=0",
+      "sha256": "4fd627427a5380886e18596915569922f6f9f189c4d8a3b18ab34b1f8579d6d1"
+    },
+    "cfpb.csv": {
+      "url": "https://www.consumerfinance.gov/data-research/consumer-complaints/search/api/v1/?date_received_min=2023-01-01&date_received_max=2023-01-31&format=csv&no_aggs=true&size=0",
+      "sha256": "854638a9b9b6e22005af71c269836d1edb6c717338b0e8a929880d4d09ed0d52"
+    }
+  },
+  "flight-delays": {
+    "flights.zip": {
+      "url": "https://www.kaggle.com/api/v1/datasets/download/daryaheyko/airline-on-time-statistics-and-delay-causes-bts",
+      "sha256": "9d5633a2af3d63039502a343ef27310db61666838744daa0f99c8f11c021e2f3"
+    }
+  },
+  "nyc-taxi": {
+    "taxi01.parquet": {
+      "url": "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-01.parquet",
+      "sha256": "c4d59da7bbc8abaeeeb1727947ee93d9891a71acb42854bd80db1571b2030510"
+    },
+    "taxi02.parquet": {
+      "url": "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-02.parquet",
+      "sha256": "c76c43c18c6c6664080dd920baab4928988d5786a6b65980792ca7cd796f9f20"
+    },
+    "zones.csv": {
+      "url": "https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv",
+      "sha256": "1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed"
+    }
+  },
+  "owid-energy": {
+    "energy.csv": {
+      "url": "https://raw.githubusercontent.com/owid/energy-data/master/owid-energy-data.csv",
+      "sha256": "266f2e2baad7975351bc9bb4aa061d22b1da9fe4c47d51d2ac6071e01e171f76"
+    },
+    "co2.csv": {
+      "url": "https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv",
+      "sha256": "300fb68fe6b0d514ed7f5cf773df77d7e24a495438d84b76e2f39eba1584a0f7"
+    }
+  },
+  "worldbank-fiscal": {
+    "GC.TAX.TOTL.GD.ZS.zip": {
+      "url": "https://api.worldbank.org/v2/en/indicator/GC.TAX.TOTL.GD.ZS?downloadformat=csv",
+      "sha256": "4e8c8b3729f77a54dec978a6e1a6dfd49b2c8917be7ace4ca398001463ebf043"
+    },
+    "GC.NLD.TOTL.GD.ZS.zip": {
+      "url": "https://api.worldbank.org/v2/en/indicator/GC.NLD.TOTL.GD.ZS?downloadformat=csv",
+      "sha256": "ad5a8b86c7c18435418ed22552fe7c47c2d4571cec72c6a3396ba1daad40f76f"
+    },
+    "FP.CPI.TOTL.ZG.zip": {
+      "url": "https://api.worldbank.org/v2/en/indicator/FP.CPI.TOTL.ZG?downloadformat=csv",
+      "sha256": "98c3f004fae7aab565b1e21a2991d82e49f59e334259c6ca336b5d9c7a103bbf"
+    },
+    "DT.DOD.DECT.GN.ZS.zip": {
+      "url": "https://api.worldbank.org/v2/en/indicator/DT.DOD.DECT.GN.ZS?downloadformat=csv",
+      "sha256": "919e8c164a8ae0bbbb770f2c0b5e6c3656a8221e0a1236bb7018daf6ea98c06f"
+    },
+    "expense.json": {
+      "url": "https://api.worldbank.org/v2/country/all/indicator/GC.XPN.TOTL.GD.ZS?format=json&per_page=30000",
+      "sha256": "004d3e9d58f96d3dcaa715df3670e34610cc626d199f41bb5613a0b974528b47"
+    },
+    "countries.json": {
+      "url": "https://api.worldbank.org/v2/country?format=json&per_page=400",
+      "sha256": "c9acf3932785191a649cbc04c3056af4cf64a236e5c3b49d49be25ddb0440bce"
+    }
+  },
+  "supply-chain": {
+    "supply.zip": {
+      "url": "https://www.kaggle.com/api/v1/datasets/download/shashwatwork/dataco-smart-supply-chain-for-big-data-analysis",
+      "sha256": "96f3a04ce2e5384248b393f20221ab9d16b33f94b9af72439170e8e220d7b0b1"
+    }
+  },
+  "hospital-readmissions": {
+    "uci.zip": {
+      "url": "https://archive.ics.uci.edu/static/public/296/diabetes+130-us+hospitals+for+years+1999-2008.zip",
+      "sha256": "f82ac129da2ddd2299391ff6fbae3a6a58b3edcf59ac9d7bd480c00fe453112a"
+    }
+  }
+}

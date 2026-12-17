@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NYC Taxi Trip Economics &amp; Peak Utilization | Biswajit Mondal</title>
+<meta name="description" content="How do meter fares per mile, recorded tips and pickup demand vary by borough, payment and hour?"><meta name="theme-color" content="#040711">
+<link rel="canonical" href="https://sciencenerd-des.github.io/dashboards/nyc-taxi.html"><link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/dm-sans.woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/dashboard.css">
+<meta property="og:type" content="website"><meta property="og:title" content="NYC Taxi Trip Economics &amp; Peak Utilization"><meta property="og:description" content="How do meter fares per mile, recorded tips and pickup demand vary by borough, payment and hour?"><meta property="og:url" content="https://sciencenerd-des.github.io/dashboards/nyc-taxi.html">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="container site-header-inner">
+<a class="site-brand" href="/" aria-label="Biswajit Mondal home"><img width="59" height="34" src="/assets/mark.svg" alt="BM"></a>
+<span class="location"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25"><circle cx="10" cy="10" r="9"/><ellipse cx="10" cy="10" rx="4" ry="9"/><path d="M1 10h18"/></svg>Kolkata, IN <time id="clock"></time></span>
+<nav class="site-nav" aria-label="Main navigation"><a href="/#work">Work</a><a href="/dashboards/" aria-current="true">Dashboards</a><a href="/#skills">Skills</a><a href="/#approach">Approach</a><a href="/#prices">Prices</a></nav>
+<a class="contact-link" href="/#contact">Let’s talk <span aria-hidden="true">↗</span></a>
+<button id="menu" type="button" aria-expanded="false" aria-label="Navigation menu" hidden><i></i><i></i></button>
+</div></header>
+<script type="module" src="/assets/site.js"></script>
+<main class="container" id="main" data-dashboard="nyc-taxi">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Portfolio</a><span aria-hidden="true">/</span><a href="/dashboards/">Dashboards</a><span aria-hidden="true">/</span><span aria-current="page">NYC Taxi Trip Economics &amp; Peak Utilization</span></nav>
+<header class="dash-hero"><div><p class="eyebrow">09 / Operations &amp; Supply Chain</p><h1>NYC Taxi Trip Economics &amp; Peak Utilization</h1><p>How do meter fares per mile, recorded tips and pickup demand vary by borough, payment and hour?</p></div><div class="hero-meta"><p class="eyebrow">Dataset</p><strong>NYC TLC Yellow Taxi · January–February 2024</strong><span>Public historical data</span><a href="#code">Jump to code ↓</a><br><a href="#methodology">Source and methodology ↓</a></div></header>
+<p id="dashboard-loading" class="dash-message" role="status">Loading dashboard data…</p>
+<noscript><p class="dash-message">Enable JavaScript to filter and explore this dashboard. Dataset notes are available below.</p></noscript>
+<div id="dashboard-content" hidden>
+<form class="filter-bar" id="dashboard-filters" aria-label="Dashboard filters"></form>
+<p class="filter-status" id="dashboard-status" role="status"></p>
+<p class="filter-note" data-filter-note hidden></p>
+<section aria-labelledby="measures-title"><h2 class="section-heading" id="measures-title">Key measures</h2><p class="chart-desc">Measures update with all three filters.</p><div class="dashboard-kpis" data-kpis></div></section>
+<section aria-labelledby="charts-title"><h2 class="section-heading" id="charts-title">Analysis</h2><div class="dashboard-charts" data-charts></div></section>
+
+<section class="dashboard-extra" aria-label="Detailed results" data-extra hidden></section>
+</div>
+<section id="code" aria-labelledby="code-title"><p class="eyebrow">Reproducible analysis</p>
+<h2 id="code-title" class="section-heading">Code across six tools</h2>
+<p class="chart-desc">Run the Python build from the repository root. The other examples use raw_data/nyc-taxi.csv to recreate the full-sample measures. BI files are implementation examples. <a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/README.md">Build instructions</a></p>
+<details><summary>Python</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/build_nyc-taxi.py">scripts/build_nyc-taxi.py ↗</a></header><pre tabindex="0" aria-label="scripts/build_nyc-taxi.py"><code>import duckdb
+import pandas as pd
+import numpy as np
+from pipeline import RAW, keys, publish
+
+# No trip identifier. Remove only exact full-row duplicates within each file.
+zones = pd.read_csv(RAW / "zones.csv")
+zones.loc[zones.LocationID == 265, "Borough"] = "Outside NYC"
+keys(zones, ["LocationID"])
+db = duckdb.connect()
+db.execute("SET threads=4")
+db.register("zones", zones)
+parts, counts = [], {}
+for month in ["2024-01", "2024-02"]:
+    file = RAW / ("taxi" + month[-2:] + ".parquet")
+    db.read_parquet(str(file)).create_view("trips", replace=True)
+    raw = db.sql("SELECT count(*) FROM trips").fetchone()[0]
+    db.sql("CREATE OR REPLACE TEMP TABLE unique_trips AS SELECT DISTINCT * FROM trips")
+    unique = db.sql("SELECT count(*) FROM unique_trips").fetchone()[0]
+    db.execute(
+        """
+      CREATE OR REPLACE TEMP TABLE eligible AS
+      SELECT hour(tpep_pickup_datetime) AS pickup_hour, z.Borough AS borough,
+        CASE payment_type WHEN 1 THEN 'Card' WHEN 2 THEN 'Cash' WHEN 3 THEN 'No charge'
+          WHEN 4 THEN 'Dispute' WHEN 6 THEN 'Voided' ELSE 'Unknown' END AS payment,
+        trip_distance, fare_amount, tip_amount
+      FROM unique_trips t LEFT JOIN zones z ON t.PULocationID=z.LocationID
+      WHERE strftime(tpep_pickup_datetime,'%Y-%m')=?
+        AND tpep_dropoff_datetime &gt; tpep_pickup_datetime
+        AND trip_distance BETWEEN 0.01 AND 200 AND fare_amount &gt; 0 AND tip_amount &gt;= 0
+    """,
+        [month],
+    )
+    totals = db.sql(
+        "SELECT count(*),sum(trip_distance),sum(fare_amount),sum(tip_amount) FROM eligible"
+    ).fetchone()
+    part = db.sql("""
+      SELECT pickup_hour, borough, payment, count(*) AS trips,
+        round(sum(trip_distance),2) AS miles, round(sum(fare_amount),2) AS fares, round(sum(tip_amount),2) AS tips
+      FROM eligible GROUP BY ALL
+    """).df()
+    np.testing.assert_allclose(part[["trips", "miles", "fares", "tips"]].sum(), totals)
+    parts.append(part.assign(month=month))
+    counts[month] = dict(raw=raw, duplicates=raw - unique, rejected=unique - totals[0])
+raw = sum(v["raw"] for v in counts.values())
+d = pd.concat(parts)
+d["pickup_hour"] = d.pickup_hour.astype(str).str.zfill(2) + ":00"
+publish(
+    "nyc-taxi",
+    d,
+    "month borough payment pickup_hour",
+    "trips miles fares tips",
+    raw,
+    excluded=int(raw - d.trips.sum()),
+    months=counts,
+    zones=len(zones),
+)
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/pipeline.py">scripts/pipeline.py ↗</a></header><pre tabindex="0" aria-label="scripts/pipeline.py"><code>"""Shared controls. Keep source records and local BI extracts outside the site."""
+
+from pathlib import Path
+from zipfile import ZipFile
+import json
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "raw_data"
+DATA = ROOT / "dashboards/data"
+
+
+def csv(archive, member, **kwargs):
+    with ZipFile(RAW / archive) as bundle, bundle.open(member) as stream:
+        return pd.read_csv(stream, **kwargs)
+
+
+def keys(frame, fields):
+    missing = frame[fields].isna().any(axis=1).sum()
+    duplicates = frame.duplicated(fields).sum()
+    print(f"{fields} • {len(frame):,} rows, {missing} missing keys, {duplicates} duplicates")
+    if missing or duplicates:
+        raise ValueError("Invalid grain. Resolve source keys before aggregating.")
+
+
+def publish(slug, frame, dimensions, measures, raw, *, original=False, **audit):
+    dims, cols = dimensions.split(), measures.split()
+    frame = frame.copy()
+    frame[cols] = frame[cols].apply(pd.to_numeric)
+    if frame[dims + cols].isna().any().any() or not np.isfinite(frame[cols]).all().all():
+        raise ValueError("Missing dimension or non-finite measure")
+    grouped = frame.groupby(dims, as_index=False, observed=True, sort=True)[cols].sum()
+    keys(grouped, dims)
+    grouped[cols] = grouped[cols].round(8)
+    totals = grouped[cols].sum()
+    np.testing.assert_allclose(frame[cols].sum(), totals, rtol=1e-10, atol=1e-5)
+    report = dict(raw=raw, groups=len(grouped), **audit, totals=totals.round(6).to_dict())
+    print(slug, json.dumps(report, ensure_ascii=False))
+    grouped.to_csv(RAW / (slug + ".csv"), index=False)
+    if not original:
+        payload = dict(dimensions=dims, measures=cols, audit=report, rows=grouped.values.tolist())
+        (DATA / (slug + ".json")).write_text(
+            json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n"
+        )
+</code></pre></article>
+</details>
+<details><summary>R</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/r/analyze_nyc-taxi.R">scripts/r/analyze_nyc-taxi.R ↗</a></header><pre tabindex="0" aria-label="scripts/r/analyze_nyc-taxi.R"><code># Run the Python build first, then run from the repository root.
+library(dplyr)
+facts &lt;- read.csv("raw_data/nyc-taxi.csv", na.strings = "", check.names = FALSE)
+stopifnot(!anyNA(facts), !anyDuplicated(facts[c("month", "borough", "payment", "pickup_hour")]))
+stopifnot(isTRUE(all.equal(sum(facts$trips), 5770925.0, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$miles), 18800522.02, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$fares), 106523547.19, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$tips), 19575840.09, tolerance=1e-7)))
+headline &lt;- summarise(facts,
+  volume = sum(facts$trips),
+  revenue = sum(facts$fares),
+  yield_mile = if (sum(facts$miles) &gt; 0) (1 * sum(facts$fares)) / sum(facts$miles) else NA_real_,
+  tip_rate = if (sum(facts$fares) &gt; 0) (100 * sum(facts$tips)) / sum(facts$fares) else NA_real_)
+print(as.data.frame(headline), digits = 12)
+# Machine-readable parity check against the dashboard model.
+if (nzchar(Sys.getenv("KPI_OUT"))) write.csv(headline, file.path(Sys.getenv("KPI_OUT"), "nyc-taxi.csv"), row.names=FALSE)
+# Exploratory variation in trips across borough groups at the exported grain.
+# The interval describes the mean group total, not individual observations.
+groups &lt;- facts |&gt; group_by(borough) |&gt; summarise(amount = sum(trips), .groups = "drop")
+if (nrow(groups) &gt; 1 &amp;&amp; sd(groups$amount) &gt; 0) print(t.test(groups$amount)$conf.int)
+</code></pre></article>
+</details>
+<details><summary>Databricks</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/nyc-taxi_lakehouse.py">bi/databricks/nyc-taxi_lakehouse.py ↗</a></header><pre tabindex="0" aria-label="bi/databricks/nyc-taxi_lakehouse.py"><code># Databricks notebook source
+# Lakeflow Python pipeline. Set target catalog analytics, schema portfolio.
+# Upload the Python extract to the incoming Unity Catalog volume.
+import dlt
+from pyspark.sql import functions as F
+
+# COMMAND ----------
+@dlt.table(name="nyc_taxi_bronze")
+def bronze():
+    return (spark.read.option("header", True).option("multiLine", True)
+            .option("escape", '"').schema("`month` STRING, `borough` STRING, `payment` STRING, `pickup_hour` STRING, `trips` DOUBLE, `miles` DOUBLE, `fares` DOUBLE, `tips` DOUBLE")
+            .csv("/Volumes/analytics/portfolio/incoming/nyc-taxi.csv"))
+
+# COMMAND ----------
+@dlt.table(name="nyc_taxi_silver")
+@dlt.expect_or_drop("complete_nyc_taxi", "`month` IS NOT NULL AND `borough` IS NOT NULL AND `payment` IS NOT NULL AND `pickup_hour` IS NOT NULL AND `trips` IS NOT NULL AND `miles` IS NOT NULL AND `fares` IS NOT NULL AND `tips` IS NOT NULL")
+def silver():
+    return dlt.read("nyc_taxi_bronze").dropDuplicates(['month', 'borough', 'payment', 'pickup_hour'])
+
+# COMMAND ----------
+@dlt.table(name="nyc_taxi_gold", cluster_by=["borough"])
+def gold():
+    return dlt.read("nyc_taxi_silver").groupBy(*['month', 'borough', 'payment', 'pickup_hour']).agg(
+        F.sum("trips").alias("trips"),
+        F.sum("miles").alias("miles"),
+        F.sum("fares").alias("fares"),
+        F.sum("tips").alias("tips"))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/nyc-taxi_dbsql.sql">bi/databricks/nyc-taxi_dbsql.sql ↗</a></header><pre tabindex="0" aria-label="bi/databricks/nyc-taxi_dbsql.sql"><code>-- Run after the pipeline. Use a managed Delta table for a clustered serving copy.
+CREATE OR REPLACE TABLE analytics.portfolio.nyc_taxi_report
+USING DELTA CLUSTER BY (`borough`) AS
+SELECT * FROM analytics.portfolio.nyc_taxi_gold;
+
+SELECT
+  SUM(`trips`) AS `Trips`,
+  SUM(`fares`) AS `Meter fares`,
+  try_divide(1 * SUM(`fares`), SUM(`miles`)) AS `Fare per mile`,
+  try_divide(100 * SUM(`tips`), SUM(`fares`)) AS `Recorded tips`
+FROM analytics.portfolio.nyc_taxi_report;
+
+SELECT `borough`,
+  SUM(`trips`) AS `Trips`,
+  SUM(`fares`) AS `Meter fares`,
+  try_divide(1 * SUM(`fares`), SUM(`miles`)) AS `Fare per mile`,
+  try_divide(100 * SUM(`tips`), SUM(`fares`)) AS `Recorded tips`
+FROM analytics.portfolio.nyc_taxi_report
+GROUP BY `borough` ORDER BY 2 DESC;
+</code></pre></article>
+</details>
+<details><summary>Excel</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/excel/nyc-taxi.txt">bi/excel/nyc-taxi.txt ↗</a></header><pre tabindex="0" aria-label="bi/excel/nyc-taxi.txt"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "nyc-taxi.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"month", type text}, {"borough", type text}, {"payment", type text}, {"pickup_hour", type text}, {"trips", type number}, {"miles", type number}, {"fares", type number}, {"tips", type number}}, "en-US")
+in
+    Typed
+
+Excel 365 · use number format for rates already multiplied by 100
+Trips
+=SUM(Facts[trips])
+Meter fares
+=SUM(Facts[fares])
+Fare per mile
+=IFERROR((1 * SUM(Facts[fares]))/SUM(Facts[miles]),"")
+Recorded tips
+=IFERROR((100 * SUM(Facts[tips]))/SUM(Facts[fares]),"")
+
+A2 · borough list
+=SORT(UNIQUE(Facts[borough]))
+B2 · trips by borough
+=SUMIFS(Facts[trips],Facts[borough],A2#)
+D2 · enter a value from A2#, then in E2
+=XLOOKUP(D2,A2#,B2#,"No match")
+</code></pre></article>
+</details>
+<details><summary>Power BI</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/nyc-taxi_measures.dax">bi/powerbi/nyc-taxi_measures.dax ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/nyc-taxi_measures.dax"><code>// Create each measure separately. Percentages are in percentage points.
+KPI Trips = SUM(Facts[trips])
+
+KPI Meter fares = SUM(Facts[fares])
+
+KPI Fare per mile = DIVIDE(1 * SUM(Facts[fares]), SUM(Facts[miles]))
+
+KPI Recorded tips = DIVIDE(100 * SUM(Facts[tips]), SUM(Facts[fares]))
+
+KPI Trips across borough = CALCULATE([KPI Trips], REMOVEFILTERS(Facts[borough]))
+
+// Calculated column on Facts. Relate it to a marked, contiguous Calendar[Date].
+PeriodStart = DATE(VALUE(LEFT(Facts[month],4)), VALUE(RIGHT(Facts[month],2)), 1)
+
+KPI Trips prior year = CALCULATE([KPI Trips], SAMEPERIODLASTYEAR('Calendar'[Date]))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/nyc-taxi.pq">bi/powerbi/nyc-taxi.pq ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/nyc-taxi.pq"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "nyc-taxi.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"month", type text}, {"borough", type text}, {"payment", type text}, {"pickup_hour", type text}, {"trips", type number}, {"miles", type number}, {"fares", type number}, {"tips", type number}}, "en-US")
+in
+    Typed
+</code></pre></article>
+</details>
+<details><summary>Tableau</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/tableau/nyc-taxi_calculations.txt">bi/tableau/nyc-taxi_calculations.txt ↗</a></header><pre tabindex="0" aria-label="bi/tableau/nyc-taxi_calculations.txt"><code>// Connect to nyc-taxi.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Trips
+SUM([trips])
+
+// KPI Meter fares
+SUM([fares])
+
+// KPI Fare per mile
+IF SUM([miles]) &gt; 0 THEN (1 * SUM([fares])) / SUM([miles]) END
+
+// KPI Recorded tips
+IF SUM([fares]) &gt; 0 THEN (100 * SUM([tips])) / SUM([fares]) END
+
+// trips by borough
+{ FIXED [borough] : SUM([trips]) }
+
+// trips across all groups
+{ FIXED : SUM([trips]) }
+</code></pre></article>
+</details>
+</section>
+<section class="methodology" aria-labelledby="methodology-heading" id="methodology">
+<p class="eyebrow">How to read the figures</p>
+<h2 class="section-heading" id="methodology-heading">Source and methodology</h2>
+<p><strong>NYC TLC Yellow Taxi · January–February 2024</strong> · 5,972,150 input rows · 1,439 dashboard groups</p>
+<p><a href="https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-01.parquet">taxi01.parquet</a> · <a href="https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-02.parquet">taxi02.parquet</a> · <a href="https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv">zones.csv</a> · <a href="https://www.nyc.gov/home/terms-of-use.page">NYC terms</a></p><ul><li>2,964,624 January and 3,007,526 February trip records plus 265 zone codes. Remove one exact duplicate and 201,224 trips outside the file month or with nonpositive duration or fare, negative or missing tips, or distance outside 0.01–200 miles.</li><li>Divide total meter fares by total miles and recorded tips by meter fares. Cash tips are unobserved. Hours use local pickup time. Demand measures pickups, not time spent occupied.</li></ul>
+<p><strong>License and attribution</strong> · NYC Open Data terms of use apply. Source credit to the NYC Taxi and Limousine Commission.</p>
+<p><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/sources.json">Source URLs and snapshot checksums ↗</a> · <a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/assets/models/nyc-taxi.js">Chart model ↗</a></p>
+</section>
+<nav class="breadcrumb" aria-label="More work"><a href="/dashboards/">All dashboards</a><span aria-hidden="true">/</span><a href="/#work">Selected work</a></nav>
+</main>
+<footer class="site-footer"><div class="container site-footer-inner"><span>Biswajit Mondal · Kolkata, India</span><nav aria-label="Footer navigation"><a href="/#work">Selected work</a><a href="/#contact">Contact</a><a href="https://github.com/sciencenerd-des">GitHub</a></nav></div></footer>
+<script type="module" src="/assets/dashboard.js"></script>
+</body></html>

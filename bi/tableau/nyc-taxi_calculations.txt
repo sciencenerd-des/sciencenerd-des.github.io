@@ -1,0 +1,19 @@
+// Connect to nyc-taxi.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Trips
+SUM([trips])
+
+// KPI Meter fares
+SUM([fares])
+
+// KPI Fare per mile
+IF SUM([miles]) > 0 THEN (1 * SUM([fares])) / SUM([miles]) END
+
+// KPI Recorded tips
+IF SUM([fares]) > 0 THEN (100 * SUM([tips])) / SUM([fares]) END
+
+// trips by borough
+{ FIXED [borough] : SUM([trips]) }
+
+// trips across all groups
+{ FIXED : SUM([trips]) }

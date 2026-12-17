@@ -1,0 +1,15 @@
+// Create each measure separately. Percentages are in percentage points.
+KPI Country-years = SUM(Facts[observations])
+
+KPI CO₂ intensity = DIVIDE(1 * SUM(Facts[co2]), SUM(Facts[gdp_bn]))
+
+KPI Renewables = DIVIDE(1 * SUM(Facts[renewables]), SUM(Facts[observations]))
+
+KPI Nuclear = DIVIDE(1 * SUM(Facts[nuclear]), SUM(Facts[observations]))
+
+KPI Country-years across country = CALCULATE([KPI Country-years], REMOVEFILTERS(Facts[country]))
+
+// Calculated column on Facts. Relate it to a marked, contiguous Calendar[Date].
+PeriodStart = DATE(VALUE(Facts[year]), 1, 1)
+
+KPI Country-years prior year = CALCULATE([KPI Country-years], SAMEPERIODLASTYEAR('Calendar'[Date]))

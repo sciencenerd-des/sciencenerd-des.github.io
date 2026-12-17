@@ -1,0 +1,17 @@
+// Create each measure separately. Percentages are in percentage points.
+KPI Tax / GDP = DIVIDE(1 * SUM(Facts[tax]), SUM(Facts[tax_n]))
+
+KPI Expense / GDP = DIVIDE(1 * SUM(Facts[expense]), SUM(Facts[expense_n]))
+
+KPI Fiscal balance = DIVIDE(1 * SUM(Facts[fiscal]), SUM(Facts[fiscal_n]))
+
+KPI CPI inflation = DIVIDE(1 * SUM(Facts[inflation]), SUM(Facts[inflation_n]))
+
+KPI External debt = DIVIDE(1 * SUM(Facts[debt]), SUM(Facts[debt_n]))
+
+KPI Tax / GDP across country = CALCULATE([KPI Tax / GDP], REMOVEFILTERS(Facts[country]))
+
+// Calculated column on Facts. Relate it to a marked, contiguous Calendar[Date].
+PeriodStart = DATE(VALUE(Facts[year]), 1, 1)
+
+KPI Tax / GDP prior year = CALCULATE([KPI Tax / GDP], SAMEPERIODLASTYEAR('Calendar'[Date]))

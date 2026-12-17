@@ -1,0 +1,25 @@
+// Connect to videogames.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Release records
+SUM([releases])
+
+// KPI Global unit sales
+SUM([units])
+
+// KPI Platforms
+SUM([platform_flag])
+
+// KPI Listed publishers
+SUM([publisher_flag])
+
+// KPI Dated releases
+SUM([dated_flag])
+
+// KPI Leading release sales
+SUM([leader_units])
+
+// releases by platform
+{ FIXED [platform] : SUM([releases]) }
+
+// releases across all groups
+{ FIXED : SUM([releases]) }

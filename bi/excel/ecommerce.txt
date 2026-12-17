@@ -1,0 +1,29 @@
+// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath & "ecommerce.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"month", type text}, {"state", type text}, {"order_count", type number}, {"merchandise_total", type number}, {"with_items", type number}, {"eligible", type number}, {"on_time", type number}, {"score_total", type number}, {"reviews", type number}, {"repeat_buyers", type number}, {"buyers", type number}}, "en-US")
+in
+    Typed
+
+Excel 365 · use number format for rates already multiplied by 100
+Orders
+=SUM(Facts[order_count])
+Delivered merchandise
+=SUM(Facts[merchandise_total])
+Average order value
+=IFERROR((1 * SUM(Facts[merchandise_total]))/SUM(Facts[with_items]),"")
+On-time delivery
+=IFERROR((100 * SUM(Facts[on_time]))/SUM(Facts[eligible]),"")
+Average review
+=IFERROR((1 * SUM(Facts[score_total]))/SUM(Facts[reviews]),"")
+Repeat customers
+=IFERROR((100 * SUM(Facts[repeat_buyers]))/SUM(Facts[buyers]),"")
+
+A2 · state list
+=SORT(UNIQUE(Facts[state]))
+B2 · order_count by state
+=SUMIFS(Facts[order_count],Facts[state],A2#)
+D2 · enter a value from A2#, then in E2
+=XLOOKUP(D2,A2#,B2#,"No match")
