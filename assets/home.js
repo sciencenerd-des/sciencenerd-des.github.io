@@ -1,6 +1,8 @@
 import './terrain.js';
 
 const azure='#589aff', ice='#8cecff', mist='#ccd1d6';
+// India trade years are fiscal years (April to March), labelled by their starting year.
+const fy=y=>'FY '+y+'–'+String(Number(y)+1).slice(-2);
 function drawStudy({ratings,trips,trade,years}) {
   function plot(id, content) {
     document.querySelector('[data-case="'+id+'"] .plot').innerHTML =
@@ -31,7 +33,7 @@ function drawStudy({ratings,trips,trade,years}) {
     const color=i?ice:azure;
     return text(i*93,13,i?'Exports':'Imports',color)+'<path pathLength="1" d="M'+points.join(' L')+'" fill="none" stroke="'+color+'" stroke-width="2.6" stroke-linejoin="round"/>';
   });
-  plot('india-trade',paths.join('')+text(0,147,years[0])+text(320,147,years.at(-1),mist,'end'));
+  plot('india-trade',paths.join('')+text(0,147,fy(years[0]))+text(320,147,fy(years.at(-1)),mist,'end'));
 }
 
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
