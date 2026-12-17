@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Global Supply Chain Fulfillment &amp; Late-Delivery Risk | Biswajit Mondal</title>
+<meta name="description" content="Where do shipping schedules slip, and which markets and departments account for late deliveries?"><meta name="theme-color" content="#040711">
+<link rel="canonical" href="https://sciencenerd-des.github.io/dashboards/supply-chain.html"><link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/dm-sans.woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/dashboard.css">
+<meta property="og:type" content="website"><meta property="og:title" content="Global Supply Chain Fulfillment &amp; Late-Delivery Risk"><meta property="og:description" content="Where do shipping schedules slip, and which markets and departments account for late deliveries?"><meta property="og:url" content="https://sciencenerd-des.github.io/dashboards/supply-chain.html">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="container site-header-inner">
+<a class="site-brand" href="/" aria-label="Biswajit Mondal home"><img width="59" height="34" src="/assets/mark.svg" alt="BM"></a>
+<span class="location"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25"><circle cx="10" cy="10" r="9"/><ellipse cx="10" cy="10" rx="4" ry="9"/><path d="M1 10h18"/></svg>Kolkata, IN <time id="clock"></time></span>
+<nav class="site-nav" aria-label="Main navigation"><a href="/#work">Work</a><a href="/dashboards/" aria-current="true">Dashboards</a><a href="/#skills">Skills</a><a href="/#approach">Approach</a></nav>
+<a class="contact-link" href="/#contact">Let’s talk <span aria-hidden="true">↗</span></a>
+<button id="menu" type="button" aria-expanded="false" aria-label="Navigation menu" hidden><i></i><i></i></button>
+</div></header>
+<script type="module" src="/assets/site.js"></script>
+<main class="container" id="main" data-dashboard="supply-chain">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Portfolio</a><span aria-hidden="true">/</span><a href="/dashboards/">Dashboards</a><span aria-hidden="true">/</span><span aria-current="page">Global Supply Chain Fulfillment &amp; Late-Delivery Risk</span></nav>
+<header class="dash-hero"><div><p class="eyebrow">12 / Operations &amp; Supply Chain</p><h1>Global Supply Chain Fulfillment &amp; Late-Delivery Risk</h1><p>Where do shipping schedules slip, and which markets and departments account for late deliveries?</p></div><div class="hero-meta"><p class="eyebrow">Dataset</p><strong>DataCo Global · January 2015–January 2018</strong><span>Public historical data</span><a href="#code">Jump to code ↓</a><br><a href="#methodology">Source and methodology ↓</a></div></header>
+<p id="dashboard-loading" class="dash-message" role="status">Loading dashboard data…</p>
+<noscript><p class="dash-message">Enable JavaScript to filter and explore this dashboard. Dataset notes are available below.</p></noscript>
+<div id="dashboard-content" hidden>
+<form class="filter-bar" id="dashboard-filters" aria-label="Dashboard filters"></form>
+<p class="filter-status" id="dashboard-status" role="status"></p>
+<p class="filter-note" data-filter-note hidden></p>
+<section aria-labelledby="measures-title"><h2 class="section-heading" id="measures-title">Key measures</h2><p class="chart-desc">Measures update with all three filters.</p><div class="dashboard-kpis" data-kpis></div></section>
+<section aria-labelledby="charts-title"><h2 class="section-heading" id="charts-title">Analysis</h2><div class="dashboard-charts" data-charts></div></section>
+
+<section class="dashboard-extra" aria-label="Detailed results" data-extra hidden></section>
+</div>
+<section id="code" aria-labelledby="code-title"><p class="eyebrow">Reproducible analysis</p>
+<h2 id="code-title" class="section-heading">Code across six tools</h2>
+<p class="chart-desc">Run the Python build from the repository root. The other examples use raw_data/supply-chain.csv to recreate the full-sample measures. BI files are implementation examples. <a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/README.md">Build instructions</a></p>
+<details><summary>Python</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/build_supply-chain.py">scripts/build_supply-chain.py ↗</a></header><pre tabindex="0" aria-label="scripts/build_supply-chain.py"><code>import hashlib
+from zipfile import ZipFile
+import pandas as pd
+from pipeline import RAW, csv, keys, publish
+
+file = "DataCoSupplyChainDataset.csv"
+with ZipFile(RAW / "supply.zip") as archive:
+    # Mendeley v5 file digest. Never export customer data.
+    assert (
+        hashlib.sha256(archive.read(file)).hexdigest()
+        == "fa6d022ed437155e1a2f0378710602848703c8a7f203f7ff5d77805bf8480aa6"
+    )
+raw = csv(
+    "supply.zip",
+    file,
+    encoding="latin1",
+    usecols=[
+        "Order Item Id",
+        "Market",
+        "Shipping Mode",
+        "Department Name",
+        "Delivery Status",
+        "Late_delivery_risk",
+        "Days for shipping (real)",
+        "Days for shipment (scheduled)",
+        "order date (DateOrders)",
+    ],
+)
+keys(raw, ["Order Item Id"])
+d = raw[raw["Delivery Status"] != "Shipping canceled"].copy()
+d["year"] = pd.to_datetime(d["order date (DateOrders)"]).dt.year
+d["lines"] = 1
+d["actual"] = d["Days for shipping (real)"]
+d["slip"] = d.actual - d["Days for shipment (scheduled)"]
+d["late"] = d.Late_delivery_risk
+assert d.late.eq(d["Delivery Status"].eq("Late delivery")).all()
+d.rename(
+    columns={"Shipping Mode": "mode", "Department Name": "department", "Market": "market"},
+    inplace=True,
+)
+publish(
+    "supply-chain",
+    d,
+    "market mode department year",
+    "lines late actual slip",
+    len(raw),
+    excluded=len(raw) - len(d),
+)
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/pipeline.py">scripts/pipeline.py ↗</a></header><pre tabindex="0" aria-label="scripts/pipeline.py"><code>"""Shared controls. Keep source records and local BI extracts outside the site."""
+
+from pathlib import Path
+from zipfile import ZipFile
+import json
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "raw_data"
+DATA = ROOT / "dashboards/data"
+
+
+def csv(archive, member, **kwargs):
+    with ZipFile(RAW / archive) as bundle, bundle.open(member) as stream:
+        return pd.read_csv(stream, **kwargs)
+
+
+def keys(frame, fields):
+    missing = frame[fields].isna().any(axis=1).sum()
+    duplicates = frame.duplicated(fields).sum()
+    print(f"{fields} • {len(frame):,} rows, {missing} missing keys, {duplicates} duplicates")
+    if missing or duplicates:
+        raise ValueError("Invalid grain. Resolve source keys before aggregating.")
+
+
+def publish(slug, frame, dimensions, measures, raw, *, original=False, **audit):
+    dims, cols = dimensions.split(), measures.split()
+    frame = frame.copy()
+    frame[cols] = frame[cols].apply(pd.to_numeric)
+    if frame[dims + cols].isna().any().any() or not np.isfinite(frame[cols]).all().all():
+        raise ValueError("Missing dimension or non-finite measure")
+    grouped = frame.groupby(dims, as_index=False, observed=True, sort=True)[cols].sum()
+    keys(grouped, dims)
+    grouped[cols] = grouped[cols].round(8)
+    totals = grouped[cols].sum()
+    np.testing.assert_allclose(frame[cols].sum(), totals, rtol=1e-10, atol=1e-5)
+    report = dict(raw=raw, groups=len(grouped), **audit, totals=totals.round(6).to_dict())
+    print(slug, json.dumps(report, ensure_ascii=False))
+    grouped.to_csv(RAW / (slug + ".csv"), index=False)
+    if not original:
+        payload = dict(dimensions=dims, measures=cols, audit=report, rows=grouped.values.tolist())
+        (DATA / (slug + ".json")).write_text(
+            json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n"
+        )
+</code></pre></article>
+</details>
+<details><summary>R</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/r/analyze_supply-chain.R">scripts/r/analyze_supply-chain.R ↗</a></header><pre tabindex="0" aria-label="scripts/r/analyze_supply-chain.R"><code># Run the Python build first, then run from the repository root.
+library(dplyr)
+facts &lt;- read.csv("raw_data/supply-chain.csv", na.strings = "", check.names = FALSE)
+stopifnot(!anyNA(facts), !anyDuplicated(facts[c("market", "mode", "department", "year")]))
+stopifnot(isTRUE(all.equal(sum(facts$lines), 172765, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$late), 98977, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$actual), 604435, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$slip), 97698, tolerance=1e-7)))
+headline &lt;- summarise(facts,
+  volume = sum(facts$lines),
+  missed = sum(facts$late),
+  risk = if (sum(facts$lines) &gt; 0) (100 * sum(facts$late)) / sum(facts$lines) else NA_real_,
+  shipping = if (sum(facts$lines) &gt; 0) (1 * sum(facts$actual)) / sum(facts$lines) else NA_real_,
+  excess = if (sum(facts$lines) &gt; 0) (1 * sum(facts$slip)) / sum(facts$lines) else NA_real_)
+print(as.data.frame(headline), digits = 12)
+# Machine-readable parity check against the dashboard model.
+if (nzchar(Sys.getenv("KPI_OUT"))) write.csv(headline, file.path(Sys.getenv("KPI_OUT"), "supply-chain.csv"), row.names=FALSE)
+# Exploratory variation in lines across market groups at the exported grain.
+# The interval describes the mean group total, not individual observations.
+groups &lt;- facts |&gt; group_by(market) |&gt; summarise(amount = sum(lines), .groups = "drop")
+if (nrow(groups) &gt; 1 &amp;&amp; sd(groups$amount) &gt; 0) print(t.test(groups$amount)$conf.int)
+</code></pre></article>
+</details>
+<details><summary>Databricks</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/supply-chain_lakehouse.py">bi/databricks/supply-chain_lakehouse.py ↗</a></header><pre tabindex="0" aria-label="bi/databricks/supply-chain_lakehouse.py"><code># Databricks notebook source
+# Lakeflow Python pipeline. Set target catalog analytics, schema portfolio.
+# Upload the Python extract to the incoming Unity Catalog volume.
+import dlt
+from pyspark.sql import functions as F
+
+# COMMAND ----------
+@dlt.table(name="supply_chain_bronze")
+def bronze():
+    return (spark.read.option("header", True).option("multiLine", True)
+            .option("escape", '"').schema("`market` STRING, `mode` STRING, `department` STRING, `year` STRING, `lines` DOUBLE, `late` DOUBLE, `actual` DOUBLE, `slip` DOUBLE")
+            .csv("/Volumes/analytics/portfolio/incoming/supply-chain.csv"))
+
+# COMMAND ----------
+@dlt.table(name="supply_chain_silver")
+@dlt.expect_or_drop("complete_supply_chain", "`market` IS NOT NULL AND `mode` IS NOT NULL AND `department` IS NOT NULL AND `year` IS NOT NULL AND `lines` IS NOT NULL AND `late` IS NOT NULL AND `actual` IS NOT NULL AND `slip` IS NOT NULL")
+def silver():
+    return dlt.read("supply_chain_bronze").dropDuplicates(['market', 'mode', 'department', 'year'])
+
+# COMMAND ----------
+@dlt.table(name="supply_chain_gold", cluster_by=["market"])
+def gold():
+    return dlt.read("supply_chain_silver").groupBy(*['market', 'mode', 'department', 'year']).agg(
+        F.sum("lines").alias("lines"),
+        F.sum("late").alias("late"),
+        F.sum("actual").alias("actual"),
+        F.sum("slip").alias("slip"))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/supply-chain_dbsql.sql">bi/databricks/supply-chain_dbsql.sql ↗</a></header><pre tabindex="0" aria-label="bi/databricks/supply-chain_dbsql.sql"><code>-- Run after the pipeline. Use a managed Delta table for a clustered serving copy.
+CREATE OR REPLACE TABLE analytics.portfolio.supply_chain_report
+USING DELTA CLUSTER BY (`market`) AS
+SELECT * FROM analytics.portfolio.supply_chain_gold;
+
+SELECT
+  SUM(`lines`) AS `Order lines`,
+  SUM(`late`) AS `Late lines`,
+  try_divide(100 * SUM(`late`), SUM(`lines`)) AS `Late share`,
+  try_divide(1 * SUM(`actual`), SUM(`lines`)) AS `Time to ship`,
+  try_divide(1 * SUM(`slip`), SUM(`lines`)) AS `Slippage`
+FROM analytics.portfolio.supply_chain_report;
+
+SELECT `market`,
+  SUM(`lines`) AS `Order lines`,
+  SUM(`late`) AS `Late lines`,
+  try_divide(100 * SUM(`late`), SUM(`lines`)) AS `Late share`,
+  try_divide(1 * SUM(`actual`), SUM(`lines`)) AS `Time to ship`,
+  try_divide(1 * SUM(`slip`), SUM(`lines`)) AS `Slippage`
+FROM analytics.portfolio.supply_chain_report
+GROUP BY `market` ORDER BY 2 DESC;
+</code></pre></article>
+</details>
+<details><summary>Excel</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/excel/supply-chain.txt">bi/excel/supply-chain.txt ↗</a></header><pre tabindex="0" aria-label="bi/excel/supply-chain.txt"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "supply-chain.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"market", type text}, {"mode", type text}, {"department", type text}, {"year", type text}, {"lines", type number}, {"late", type number}, {"actual", type number}, {"slip", type number}}, "en-US")
+in
+    Typed
+
+Excel 365 · use number format for rates already multiplied by 100
+Order lines
+=SUM(Facts[lines])
+Late lines
+=SUM(Facts[late])
+Late share
+=IFERROR((100 * SUM(Facts[late]))/SUM(Facts[lines]),"")
+Time to ship
+=IFERROR((1 * SUM(Facts[actual]))/SUM(Facts[lines]),"")
+Slippage
+=IFERROR((1 * SUM(Facts[slip]))/SUM(Facts[lines]),"")
+
+A2 · market list
+=SORT(UNIQUE(Facts[market]))
+B2 · lines by market
+=SUMIFS(Facts[lines],Facts[market],A2#)
+D2 · enter a value from A2#, then in E2
+=XLOOKUP(D2,A2#,B2#,"No match")
+</code></pre></article>
+</details>
+<details><summary>Power BI</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/supply-chain_measures.dax">bi/powerbi/supply-chain_measures.dax ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/supply-chain_measures.dax"><code>// Create each measure separately. Percentages are in percentage points.
+KPI Order lines = SUM(Facts[lines])
+
+KPI Late lines = SUM(Facts[late])
+
+KPI Late share = DIVIDE(100 * SUM(Facts[late]), SUM(Facts[lines]))
+
+KPI Time to ship = DIVIDE(1 * SUM(Facts[actual]), SUM(Facts[lines]))
+
+KPI Slippage = DIVIDE(1 * SUM(Facts[slip]), SUM(Facts[lines]))
+
+KPI Order lines across market = CALCULATE([KPI Order lines], REMOVEFILTERS(Facts[market]))
+
+// Calculated column on Facts. Relate it to a marked, contiguous Calendar[Date].
+PeriodStart = DATE(VALUE(Facts[year]), 1, 1)
+
+KPI Order lines prior year = CALCULATE([KPI Order lines], SAMEPERIODLASTYEAR('Calendar'[Date]))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/supply-chain.pq">bi/powerbi/supply-chain.pq ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/supply-chain.pq"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "supply-chain.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"market", type text}, {"mode", type text}, {"department", type text}, {"year", type text}, {"lines", type number}, {"late", type number}, {"actual", type number}, {"slip", type number}}, "en-US")
+in
+    Typed
+</code></pre></article>
+</details>
+<details><summary>Tableau</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/tableau/supply-chain_calculations.txt">bi/tableau/supply-chain_calculations.txt ↗</a></header><pre tabindex="0" aria-label="bi/tableau/supply-chain_calculations.txt"><code>// Connect to supply-chain.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Order lines
+SUM([lines])
+
+// KPI Late lines
+SUM([late])
+
+// KPI Late share
+IF SUM([lines]) &gt; 0 THEN (100 * SUM([late])) / SUM([lines]) END
+
+// KPI Time to ship
+IF SUM([lines]) &gt; 0 THEN (1 * SUM([actual])) / SUM([lines]) END
+
+// KPI Slippage
+IF SUM([lines]) &gt; 0 THEN (1 * SUM([slip])) / SUM([lines]) END
+
+// lines by market
+{ FIXED [market] : SUM([lines]) }
+
+// lines across all groups
+{ FIXED : SUM([lines]) }
+</code></pre></article>
+</details>
+</section>
+<section class="methodology" aria-labelledby="methodology-heading" id="methodology">
+<p class="eyebrow">How to read the figures</p>
+<h2 class="section-heading" id="methodology-heading">Source and methodology</h2>
+<p><strong>DataCo Global · January 2015–January 2018</strong> · 180,519 input rows · 341 dashboard groups</p>
+<p><a href="https://www.kaggle.com/api/v1/datasets/download/shashwatwork/dataco-smart-supply-chain-for-big-data-analysis">supply.zip</a> · <a href="https://www.kaggle.com/datasets/shashwatwork/dataco-smart-supply-chain-for-big-data-analysis">Kaggle listing</a> · <a href="https://doi.org/10.17632/8gx2fvg2k6.5">Mendeley Data</a></p><ul><li>180,519 order items, less 7,754 cancelled lines. Each item has equal weight. A multi-item order contributes several observations. Late delivery uses the source flag validated against status.</li><li>Slippage is actual shipping days minus scheduled days. A negative result means early shipping. No customer fields are exported.</li></ul>
+<p><strong>License and attribution</strong> · Constante, Silva and Pereira, Mendeley Data v5, CC BY 4.0. The Kaggle copy matches the source SHA-256.</p>
+<p><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/sources.json">Source URLs and snapshot checksums ↗</a> · <a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/assets/models/supply-chain.js">Chart model ↗</a></p>
+</section>
+<nav class="breadcrumb" aria-label="More work"><a href="/dashboards/">All dashboards</a><span aria-hidden="true">/</span><a href="/#work">Selected work</a></nav>
+</main>
+<footer class="site-footer"><div class="container site-footer-inner"><span>Biswajit Mondal · Kolkata, India</span><nav aria-label="Footer navigation"><a href="/#work">Selected work</a><a href="/#contact">Contact</a><a href="https://github.com/sciencenerd-des">GitHub</a></nav></div></footer>
+<script type="module" src="/assets/dashboard.js"></script>
+</body></html>

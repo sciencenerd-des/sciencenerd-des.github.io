@@ -1,0 +1,18 @@
+// Create each measure separately. Percentages are in percentage points.
+KPI Listings = SUM(Facts[listing_count])
+
+KPI Mean nightly asking price = DIVIDE(1 * SUM(Facts[price_total]), SUM(Facts[listing_count]))
+
+KPI Calendar value proxy = SUM(Facts[calendar_value])
+
+KPI Unavailable nights = SUM(Facts[nights])
+
+KPI Mean review score = DIVIDE(1 * SUM(Facts[scores]), SUM(Facts[rated]))
+
+KPI Review rows = SUM(Facts[review_rows])
+
+KPI Listings across room = CALCULATE([KPI Listings], REMOVEFILTERS(Facts[room]))
+
+// No dated observations. For versioned snapshots only, relate an actual
+// ingestion date to a marked Calendar[Date]. A single snapshot has no prior period.
+KPI Listings previous snapshot month = CALCULATE([KPI Listings], DATEADD('Calendar'[Date], -1, MONTH))

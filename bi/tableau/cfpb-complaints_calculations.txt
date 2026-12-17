@@ -1,0 +1,19 @@
+// Connect to cfpb-complaints.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Complaints
+SUM([complaints])
+
+// KPI Untimely
+SUM([late])
+
+// KPI Untimely rate
+IF SUM([complaints]) > 0 THEN (100 * SUM([late])) / SUM([complaints]) END
+
+// KPI Monetary relief
+IF SUM([complaints]) > 0 THEN (100 * SUM([relief])) / SUM([complaints]) END
+
+// complaints by product
+{ FIXED [product] : SUM([complaints]) }
+
+// complaints across all groups
+{ FIXED : SUM([complaints]) }

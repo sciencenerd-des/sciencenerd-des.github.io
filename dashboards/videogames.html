@@ -3,20 +3,25 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Video game sales intelligence | Biswajit Mondal</title>
-<meta name="description" content="See where historical unit sales concentrated across markets, platforms and genres. Use like-for-like comparisons to investigate which catalog segments merit a closer look."><meta name="theme-color" content="#f5f4ef">
+<meta name="description" content="See where historical unit sales concentrated across markets, platforms and genres. Use like-for-like comparisons to investigate which catalog segments merit a closer look."><meta name="theme-color" content="#040711">
 <link rel="canonical" href="https://sciencenerd-des.github.io/dashboards/videogames.html"><link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/dm-sans.woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/dashboard.css">
 <meta property="og:type" content="website"><meta property="og:title" content="Video game sales intelligence"><meta property="og:description" content="See where historical unit sales concentrated across markets, platforms and genres. Use like-for-like comparisons to investigate which catalog segments merit a closer look."><meta property="og:url" content="https://sciencenerd-des.github.io/dashboards/videogames.html">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header"><div class="container site-header-inner">
-<a class="site-brand" href="/"><span class="site-mark" aria-hidden="true">BM</span><span><strong>Biswajit Mondal</strong><small>Analytics &amp; Decision Support</small></span></a>
-<nav class="site-nav" aria-label="Main navigation"><a href="/#work">Work</a><a href="/dashboards/" aria-current="true">Dashboards</a><a href="/#contact">Contact <span aria-hidden="true">↗</span></a></nav>
+<a class="site-brand" href="/" aria-label="Biswajit Mondal home"><img width="59" height="34" src="/assets/mark.svg" alt="BM"></a>
+<span class="location"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25"><circle cx="10" cy="10" r="9"/><ellipse cx="10" cy="10" rx="4" ry="9"/><path d="M1 10h18"/></svg>Kolkata, IN <time id="clock"></time></span>
+<nav class="site-nav" aria-label="Main navigation"><a href="/#work">Work</a><a href="/dashboards/" aria-current="true">Dashboards</a><a href="/#skills">Skills</a><a href="/#approach">Approach</a></nav>
+<a class="contact-link" href="/#contact">Let’s talk <span aria-hidden="true">↗</span></a>
+<button id="menu" type="button" aria-expanded="false" aria-label="Navigation menu" hidden><i></i><i></i></button>
 </div></header>
+<script type="module" src="/assets/site.js"></script>
 <main class="container" id="main" data-dashboard="videogames">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Portfolio</a><span aria-hidden="true">/</span><a href="/dashboards/">Dashboards</a><span aria-hidden="true">/</span><span aria-current="page">Video game sales</span></nav>
-<header class="dash-hero"><div><p class="eyebrow">Market intelligence · Gaming</p><h1>Video game sales intelligence</h1><p>See where historical unit sales concentrated across markets, platforms and genres. Use like-for-like comparisons to investigate which catalog segments merit a closer look.</p></div><div class="hero-meta"><p class="eyebrow">Dataset</p><strong>Video game unit sales · Historical dataset</strong><span>Portfolio demonstration · Public historical data</span><a href="#methodology">Source and methodology ↓</a></div></header>
+<header class="dash-hero"><div><p class="eyebrow">Market intelligence · Gaming</p><h1>Video game sales intelligence</h1><p>See where historical unit sales concentrated across markets, platforms and genres. Use like-for-like comparisons to investigate which catalog segments merit a closer look.</p></div><div class="hero-meta"><p class="eyebrow">Dataset</p><strong>Video game unit sales · Historical dataset</strong><span>Portfolio demonstration · Public historical data</span><a href="#code">Jump to code ↓</a><br><a href="#methodology">Source and methodology ↓</a></div></header>
 <p id="dashboard-loading" class="dash-message" role="status">Loading dashboard data…</p>
 <noscript><p class="dash-message">Enable JavaScript to filter and explore this dashboard. Dataset notes are available below.</p></noscript>
 <div id="dashboard-content" hidden>
@@ -27,6 +32,256 @@
 <section aria-labelledby="charts-title"><h2 class="section-heading" id="charts-title">Analysis</h2><div class="dashboard-charts" data-charts></div></section>
 <section class="dashboard-extra" aria-label="Detailed results" data-extra hidden></section>
 </div>
+<section id="code" aria-labelledby="code-title"><p class="eyebrow">Reproducible analysis</p>
+<h2 id="code-title" class="section-heading">Code across six tools</h2>
+<p class="chart-desc">Run the Python build from the repository root. The other examples use raw_data/videogames.csv to recreate the full-sample measures. BI files are implementation examples. <a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/README.md">Build instructions</a></p>
+<details><summary>Python</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/build_videogames.py">scripts/build_videogames.py ↗</a></header><pre tabindex="0" aria-label="scripts/build_videogames.py"><code>import json
+import pandas as pd
+from pipeline import DATA, publish
+
+f = json.loads((DATA / "f_vg.json").read_text())
+meta = json.loads((DATA / "videogames.json").read_text())["meta"]
+d = pd.DataFrame(
+    dict(
+        platform=[f["platforms"][i] for i in f["plat"]],
+        release_id=range(len(f["name"])),
+        units=f["gl_"],
+    )
+)
+d["releases"] = 1
+d["platform_flag"] = (~d.platform.duplicated()).astype(int)
+pub = pd.Series(f["pub"])
+d["publisher_flag"] = (pub.notna() &amp; ~pub.duplicated()).astype(int)
+d["dated_flag"] = pd.Series(f["year"]).notna().astype(int)
+d["leader_units"] = d.units.where(d.index == d.units.idxmax(), 0)
+assert f["name"][d.units.idxmax()] == meta["top_title"]
+assert round(d.units.sum(), 2) == meta["global_total"]
+publish(
+    "videogames",
+    d,
+    "platform release_id",
+    "releases units platform_flag publisher_flag dated_flag leader_units",
+    len(d),
+    original=True,
+)
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/pipeline.py">scripts/pipeline.py ↗</a></header><pre tabindex="0" aria-label="scripts/pipeline.py"><code>"""Shared controls. Keep source records and local BI extracts outside the site."""
+
+from pathlib import Path
+from zipfile import ZipFile
+import json
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "raw_data"
+DATA = ROOT / "dashboards/data"
+
+
+def csv(archive, member, **kwargs):
+    with ZipFile(RAW / archive) as bundle, bundle.open(member) as stream:
+        return pd.read_csv(stream, **kwargs)
+
+
+def keys(frame, fields):
+    missing = frame[fields].isna().any(axis=1).sum()
+    duplicates = frame.duplicated(fields).sum()
+    print(f"{fields} • {len(frame):,} rows, {missing} missing keys, {duplicates} duplicates")
+    if missing or duplicates:
+        raise ValueError("Invalid grain. Resolve source keys before aggregating.")
+
+
+def publish(slug, frame, dimensions, measures, raw, *, original=False, **audit):
+    dims, cols = dimensions.split(), measures.split()
+    frame = frame.copy()
+    frame[cols] = frame[cols].apply(pd.to_numeric)
+    if frame[dims + cols].isna().any().any() or not np.isfinite(frame[cols]).all().all():
+        raise ValueError("Missing dimension or non-finite measure")
+    grouped = frame.groupby(dims, as_index=False, observed=True, sort=True)[cols].sum()
+    keys(grouped, dims)
+    grouped[cols] = grouped[cols].round(8)
+    totals = grouped[cols].sum()
+    np.testing.assert_allclose(frame[cols].sum(), totals, rtol=1e-10, atol=1e-5)
+    report = dict(raw=raw, groups=len(grouped), **audit, totals=totals.round(6).to_dict())
+    print(slug, json.dumps(report, ensure_ascii=False))
+    grouped.to_csv(RAW / (slug + ".csv"), index=False)
+    if not original:
+        payload = dict(dimensions=dims, measures=cols, audit=report, rows=grouped.values.tolist())
+        (DATA / (slug + ".json")).write_text(
+            json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n"
+        )
+</code></pre></article>
+</details>
+<details><summary>R</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/r/analyze_videogames.R">scripts/r/analyze_videogames.R ↗</a></header><pre tabindex="0" aria-label="scripts/r/analyze_videogames.R"><code># Run the Python build first, then run from the repository root.
+library(dplyr)
+facts &lt;- read.csv("raw_data/videogames.csv", na.strings = "", check.names = FALSE)
+stopifnot(!anyNA(facts), !anyDuplicated(facts[c("platform", "release_id")]))
+
+headline &lt;- summarise(facts,
+  records = sum(facts$releases),
+  sold = sum(facts$units),
+  platforms = sum(facts$platform_flag),
+  publishers = sum(facts$publisher_flag),
+  dated = sum(facts$dated_flag),
+  leader = sum(facts$leader_units))
+print(as.data.frame(headline), digits = 12)
+# Machine-readable parity check against the dashboard model.
+if (nzchar(Sys.getenv("KPI_OUT"))) write.csv(headline, file.path(Sys.getenv("KPI_OUT"), "videogames.csv"), row.names=FALSE)
+# Exploratory variation in releases across platform groups at the exported grain.
+# The interval describes the mean group total, not individual observations.
+groups &lt;- facts |&gt; group_by(platform) |&gt; summarise(amount = sum(releases), .groups = "drop")
+if (nrow(groups) &gt; 1 &amp;&amp; sd(groups$amount) &gt; 0) print(t.test(groups$amount)$conf.int)
+</code></pre></article>
+</details>
+<details><summary>Databricks</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/videogames_lakehouse.py">bi/databricks/videogames_lakehouse.py ↗</a></header><pre tabindex="0" aria-label="bi/databricks/videogames_lakehouse.py"><code># Databricks notebook source
+# Lakeflow Python pipeline. Set target catalog analytics, schema portfolio.
+# Upload the Python extract to the incoming Unity Catalog volume.
+import dlt
+from pyspark.sql import functions as F
+
+# COMMAND ----------
+@dlt.table(name="videogames_bronze")
+def bronze():
+    return (spark.read.option("header", True).option("multiLine", True)
+            .option("escape", '"').schema("`platform` STRING, `release_id` STRING, `releases` DOUBLE, `units` DOUBLE, `platform_flag` DOUBLE, `publisher_flag` DOUBLE, `dated_flag` DOUBLE, `leader_units` DOUBLE")
+            .csv("/Volumes/analytics/portfolio/incoming/videogames.csv"))
+
+# COMMAND ----------
+@dlt.table(name="videogames_silver")
+@dlt.expect_or_drop("complete_videogames", "`platform` IS NOT NULL AND `release_id` IS NOT NULL AND `releases` IS NOT NULL AND `units` IS NOT NULL AND `platform_flag` IS NOT NULL AND `publisher_flag` IS NOT NULL AND `dated_flag` IS NOT NULL AND `leader_units` IS NOT NULL")
+def silver():
+    return dlt.read("videogames_bronze").dropDuplicates(['platform', 'release_id'])
+
+# COMMAND ----------
+@dlt.table(name="videogames_gold", cluster_by=["platform"])
+def gold():
+    return dlt.read("videogames_silver").groupBy(*['platform', 'release_id']).agg(
+        F.sum("releases").alias("releases"),
+        F.sum("units").alias("units"),
+        F.sum("platform_flag").alias("platform_flag"),
+        F.sum("publisher_flag").alias("publisher_flag"),
+        F.sum("dated_flag").alias("dated_flag"),
+        F.sum("leader_units").alias("leader_units"))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/videogames_dbsql.sql">bi/databricks/videogames_dbsql.sql ↗</a></header><pre tabindex="0" aria-label="bi/databricks/videogames_dbsql.sql"><code>-- Run after the pipeline. Use a managed Delta table for a clustered serving copy.
+CREATE OR REPLACE TABLE analytics.portfolio.videogames_report
+USING DELTA CLUSTER BY (`platform`) AS
+SELECT * FROM analytics.portfolio.videogames_gold;
+
+SELECT
+  SUM(`releases`) AS `Release records`,
+  SUM(`units`) AS `Global unit sales`,
+  SUM(`platform_flag`) AS `Platforms`,
+  SUM(`publisher_flag`) AS `Listed publishers`,
+  SUM(`dated_flag`) AS `Dated releases`,
+  SUM(`leader_units`) AS `Leading release sales`
+FROM analytics.portfolio.videogames_report;
+
+SELECT `platform`,
+  SUM(`releases`) AS `Release records`,
+  SUM(`units`) AS `Global unit sales`,
+  SUM(`platform_flag`) AS `Platforms`,
+  SUM(`publisher_flag`) AS `Listed publishers`,
+  SUM(`dated_flag`) AS `Dated releases`,
+  SUM(`leader_units`) AS `Leading release sales`
+FROM analytics.portfolio.videogames_report
+GROUP BY `platform` ORDER BY 2 DESC;
+</code></pre></article>
+</details>
+<details><summary>Excel</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/excel/videogames.txt">bi/excel/videogames.txt ↗</a></header><pre tabindex="0" aria-label="bi/excel/videogames.txt"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "videogames.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"platform", type text}, {"release_id", type text}, {"releases", type number}, {"units", type number}, {"platform_flag", type number}, {"publisher_flag", type number}, {"dated_flag", type number}, {"leader_units", type number}}, "en-US")
+in
+    Typed
+
+Excel 365 · use number format for rates already multiplied by 100
+Release records
+=SUM(Facts[releases])
+Global unit sales
+=SUM(Facts[units])
+Platforms
+=SUM(Facts[platform_flag])
+Listed publishers
+=SUM(Facts[publisher_flag])
+Dated releases
+=SUM(Facts[dated_flag])
+Leading release sales
+=SUM(Facts[leader_units])
+
+A2 · platform list
+=SORT(UNIQUE(Facts[platform]))
+B2 · releases by platform
+=SUMIFS(Facts[releases],Facts[platform],A2#)
+D2 · enter a value from A2#, then in E2
+=XLOOKUP(D2,A2#,B2#,"No match")
+</code></pre></article>
+</details>
+<details><summary>Power BI</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/videogames_measures.dax">bi/powerbi/videogames_measures.dax ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/videogames_measures.dax"><code>// Create each measure separately. Percentages are in percentage points.
+KPI Release records = SUM(Facts[releases])
+
+KPI Global unit sales = SUM(Facts[units])
+
+KPI Platforms = SUM(Facts[platform_flag])
+
+KPI Listed publishers = SUM(Facts[publisher_flag])
+
+KPI Dated releases = SUM(Facts[dated_flag])
+
+KPI Leading release sales = SUM(Facts[leader_units])
+
+KPI Release records across platform = CALCULATE([KPI Release records], REMOVEFILTERS(Facts[platform]))
+
+// No dated observations. For versioned snapshots only, relate an actual
+// ingestion date to a marked Calendar[Date]. A single snapshot has no prior period.
+KPI Release records previous snapshot month = CALCULATE([KPI Release records], DATEADD('Calendar'[Date], -1, MONTH))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/videogames.pq">bi/powerbi/videogames.pq ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/videogames.pq"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "videogames.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"platform", type text}, {"release_id", type text}, {"releases", type number}, {"units", type number}, {"platform_flag", type number}, {"publisher_flag", type number}, {"dated_flag", type number}, {"leader_units", type number}}, "en-US")
+in
+    Typed
+</code></pre></article>
+</details>
+<details><summary>Tableau</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/tableau/videogames_calculations.txt">bi/tableau/videogames_calculations.txt ↗</a></header><pre tabindex="0" aria-label="bi/tableau/videogames_calculations.txt"><code>// Connect to videogames.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Release records
+SUM([releases])
+
+// KPI Global unit sales
+SUM([units])
+
+// KPI Platforms
+SUM([platform_flag])
+
+// KPI Listed publishers
+SUM([publisher_flag])
+
+// KPI Dated releases
+SUM([dated_flag])
+
+// KPI Leading release sales
+SUM([leader_units])
+
+// releases by platform
+{ FIXED [platform] : SUM([releases]) }
+
+// releases across all groups
+{ FIXED : SUM([releases]) }
+</code></pre></article>
+</details>
+</section>
 <section class="methodology" aria-labelledby="methodology-heading" id="methodology"><p class="eyebrow">How to read the figures</p><h2 class="section-heading" id="methodology-heading">Source and methodology</h2><p>Historical vgsales.csv dataset, using the checked-in compact source rows and metadata.</p><ul><li>Sales are millions of units, not revenue or profit. A release is a source row on a platform, not a distinct game franchise or title. Titles can appear on multiple platforms, and source rows are retained as reported.</li><li>Global sales use the source’s separate global column. Regional mix uses the sum of the four reported regional columns, which can differ slightly from the global figure.</li><li>Undated rows are included only when the full release-year range is selected. The trend stops at 2016 because the source has only four dated rows after that year; the other views still include those rows when eligible. Missing years in a trend are unobserved, not zero sales.</li><li>Publisher rankings exclude rows without a listed publisher. Platform and genre comparisons keep other categories visible; regional mix keeps all markets visible.</li><li>Release-year charts group reported lifetime units by the game’s release year. They are not calendar-year sales reports or forecasts.</li></ul></section>
 <nav class="breadcrumb" aria-label="More work"><a href="/dashboards/">All dashboards</a><span aria-hidden="true">/</span><a href="/#work">Selected work</a></nav>
 </main>

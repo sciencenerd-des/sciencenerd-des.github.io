@@ -37,3 +37,20 @@ smoke when the non-secret repository variable `PORTFOLIO_PRODUCTION_URL` is set.
 The workflow can also be manually dispatched with a public Pages preview URL.
 External links are checked for syntax in CI; the workflow does not require
 unrelated external sites to be online.
+
+## Data checks
+
+After a Python build, run this optional check from the repository root with
+Rscript, dplyr and Node 22 installed. It checks all ten new full-sample models
+against R, along with empty selections and the length and finiteness of chart series.
+
+```sh
+export KPI_OUT="$(mktemp -d)"
+python3 scripts/build_all.py --check-r
+node --experimental-default-type=module tests/portfolio/compare-kpis.mjs
+```
+
+The browser suite also exercises the domain filter, the six tabs on every page,
+clipboard content, keyboard navigation, CSV downloads, the new filters and
+query strings, and responsive sizing. Run with `QA_FILTER='Library:'` to select
+the expanded library checks.

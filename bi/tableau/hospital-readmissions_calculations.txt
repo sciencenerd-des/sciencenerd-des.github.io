@@ -1,0 +1,19 @@
+// Connect to hospital-readmissions.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Encounters
+SUM([encounters])
+
+// KPI Early returns
+SUM([returns])
+
+// KPI Readmission rate
+IF SUM([encounters]) > 0 THEN (100 * SUM([returns])) / SUM([encounters]) END
+
+// KPI Length of stay
+IF SUM([encounters]) > 0 THEN (1 * SUM([days])) / SUM([encounters]) END
+
+// encounters by age
+{ FIXED [age] : SUM([encounters]) }
+
+// encounters across all groups
+{ FIXED : SUM([encounters]) }

@@ -145,7 +145,7 @@ try {
     await accessibility(page,'Homepage');
     await page.screenshot({path:evidence+'/homepage-desktop.jpg',type:'jpeg',quality:90});
   }));
-  await check('Dashboard index: all three routes present',()=>withPage(1440,960,async(page,errors,requests)=>{
+  await check('Dashboard index: original routes present',()=>withPage(1440,960,async(page,errors,requests)=>{
     await goto(page,'/dashboards/');
     for(const [,path] of definitions) {
       const target=new URL(path,origin).href;
@@ -167,7 +167,9 @@ try {
       if(await charts.count()){
         await charts.evaluate(node=>node.scrollIntoView({block:'start'}));
         await page.screenshot({path:evidence+'/'+slug+'-charts-desktop.jpg',type:'jpeg',quality:90});
-        await page.evaluate(()=>scrollTo(0,0));
+        await page.locator('[data-charts]').evaluate(node=>node.scrollIntoView());
+      await page.screenshot({path:evidence+'/'+name+'-comparisons.jpg'});
+      await page.evaluate(()=>scrollTo(0,0));
       }
       await accessibility(page,name);
       let initial=await kpiText(page);
@@ -231,6 +233,69 @@ try {
       assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
     }));
   }
+  await check('Olist: aligned amounts, responsive hourly grid and cohort contrast',()=>withPage(1120,960,async page=>{
+    await goto(page,'/dashboards/ecommerce.html');
+    const amounts=kpis(page).locator('.metric-value');
+    await amounts.first().waitFor();
+    await page.evaluate(()=>document.fonts.ready);
+    assert.deepEqual(await amounts.allTextContents(),['99,441','R$13.22M','R$137.04','93.23%','4.09/5']);
+    assert.equal(await kpis(page).locator('.precise').innerText(),'R$13,221,498.11');
+    const heat=chart(page,'Order timing by weekday').locator('.timing');
+    for(const width of [1120,931,768,390,320]){
+      await page.setViewportSize({width,height:900});
+      const positions=await amounts.evaluateAll(nodes=>nodes.map(el=>({
+        row:el.closest('.metric').offsetTop,y:el.getBoundingClientRect().top,overflow:el.scrollWidth-el.clientWidth
+      })));
+      for(const {row,y,overflow} of positions){
+        assert.ok(overflow<=1,'Amount overflows at '+width);
+        assert.equal(positions.find(pos=>pos.row===row).y,y,'Amounts do not align at '+width);
+      }
+      assert.ok(await heat.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      const cells=heat.locator('table:visible td');
+      assert.equal(await cells.count(),168);
+      assert.equal(await cells.evaluateAll(nodes=>nodes.reduce((n,el)=>n+Number(el.textContent),0)),99441);
+      assert.ok(await cells.evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth+1)));
+    }
+    assert.match(await page.locator('.retention-summary').innerText(),/2,801 of 93,358/);
+    assert.equal(await page.locator('.cohort .baseline').count(),20);
+    assert.ok(await page.locator('.cohort td[data-tip]').evaluateAll(nodes=>new Set(nodes.map(el=>el.style.backgroundColor)).size)>=8);
+  }));
+  for(const [slug,title,peer] of [
+    ['himalaya','Peak exposure and loss','Climbers by peak'],
+    ['cfpb-complaints','Recurring issues','Untimely responses and monetary relief'],
+    ['hospital-readmissions','Admission source','Admission source volume']
+  ]){
+    await check('Ranked comparisons: '+title,()=>withPage(1120,920,async page=>{
+      await goto(page,'/dashboards/'+slug+'.html');
+      const main=chart(page,title),other=chart(page,peer);
+      await main.waitFor();
+      const labels=article=>article.locator('.bar-row > :first-child').allTextContents();
+      const first=await labels(main);
+      assert.deepEqual(first,await labels(other));
+      if(slug==='himalaya'){
+        const widths=await main.locator('.bar-track i').evaluateAll(nodes=>nodes.map(n=>parseFloat(n.style.width)));
+        assert.equal(Math.max(...widths),100);
+        assert.ok(widths[0]>32&&widths[0]<35);
+      }
+      const total=await main.locator('details tbody tr').count();
+      for(const action of ['Next','Last','First']){
+        await page.setViewportSize({width:action==='Last'?320:1120,height:920});
+        await main.getByRole('button',{name:action+' page'}).click();
+        const names=await labels(main);
+        assert.deepEqual(names,await labels(other));
+        assert.equal(names[0]===first[0],action==='First');
+        for(const item of [main,other]){
+          assert.ok(await item.locator('.bar-list,.bar-row,.bar-value').evaluateAll(nodes=>nodes.every(el=>
+            el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1)));
+        }
+        assert.equal(await main.locator('details tbody tr').count(),total);
+        await assertNoOverflow(page);
+      }
+      await main.locator('summary').click();
+      const [download]=await Promise.all([page.waitForEvent('download'),main.locator('[data-csv]').click()]);
+      assert.equal((await readFile(await download.path(),'utf8')).split(/\r?\n/).length,total+1);
+    }));
+  }
   await check('Olist: year changes market data, state highlights, retention stays fixed',()=>withPage(1440,960,async page=>{
     await goto(page,'/dashboards/ecommerce.html');
     const orders=page.getByRole('region',{name:'Order metrics'});
@@ -271,7 +336,8 @@ try {
   await check('Olist 320px: keyboard jump and retention table scroll',()=>withPage(320,800,async page=>{
     await goto(page,'/dashboards/ecommerce.html');
     const year=page.getByRole('combobox',{name:'Purchase year'});
-    await year.press('ArrowDown');
+    // Native macOS selects open the menu on ArrowDown. Typeahead works across platforms.
+    await year.press('2');
     assert.equal(await year.inputValue(),'2016');
     const jump=page.getByRole('link',{name:/Jump to retention/});
     await jump.press('Enter');
@@ -291,7 +357,7 @@ try {
     await reviews.waitFor();
     assert.deepEqual(await reviews.locator('.chart-legend span').allTextContents(),['On time','Late']);
     assert.deepEqual(await reviews.locator('.chart-legend i').evaluateAll(dots=>dots.map(dot=>dot.style.backgroundColor)),
-      ['rgb(24, 91, 70)','rgb(168, 88, 50)']);
+      ['rgb(85, 154, 255)','rgb(110, 231, 255)']);
     const basket=chart(page,'Market size vs. basket value');
     await basket.getByText('View data',{exact:true}).click();
     const cells=basket.locator('tbody tr').first().getByRole('cell');
@@ -378,6 +444,167 @@ try {
     await contains(page,/16,598/);assert.equal(new URL(page.url()).search,'');
     assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
   }));
+  await check('Redesign: peak controls, reduced motion, animation and drill-through',()=>withPage(1440,900,async(page,errors,requests)=>{
+    await goto(page,'/');
+    const play=page.getByRole('button',{name:'Play terrain animation'});
+    await play.waitFor({timeout:9000});
+    const frame=()=>page.locator('canvas').evaluate(c=>{
+      const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      let total=0;
+      for(let i=0;i<data.length;i+=64)total+=data[i];
+      return total;
+    });
+    const first=await frame();
+    assert.ok(first>0);
+    await play.click();
+    await page.waitForFunction(start=>{
+      const c=document.querySelector('canvas');
+      const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      let sum=0;
+      for(let i=0;i<d.length;i+=64)sum+=d[i];
+      return sum!==start;
+    },first,{timeout:3000});
+    await page.getByRole('button',{name:'Pause terrain animation'}).click();
+    for(const name of ['Ama Dablam','Annapurna I','Everest']){
+      await page.getByRole('button',{name:'Next peak'}).click();
+      await page.locator('#peak-name').filter({hasText:name}).waitFor({timeout:6000});
+    }
+    await page.getByRole('button',{name:'Previous peak'}).click();
+    await page.locator('#peak-name').filter({hasText:'Annapurna I'}).waitFor();
+    await page.locator('.feature-link').click();
+    await page.locator('#filter-peak').waitFor();
+    assert.equal(await page.locator('#filter-peak').inputValue(),'Annapurna I · ANN1');
+    assert.deepEqual([...errors,...requests],[]);
+  }));
+  await check('Redesign: mobile menu, case studies and six-tool comparison',()=>withPage(390,844,async(page,errors,requests)=>{
+    await goto(page,'/');
+    const menu=page.getByRole('button',{name:'Navigation menu'});
+    await menu.press('Enter');
+    assert.ok(await page.locator('.site-nav a').first().evaluate(el=>el===document.activeElement));
+    await page.keyboard.press('Escape');
+    assert.equal(await menu.getAttribute('aria-expanded'),'false');
+    await menu.click();
+    assert.equal(await menu.getAttribute('aria-expanded'),'true');
+    await page.locator('.site-nav a[href="/#skills"]').click();
+    assert.equal(await menu.getAttribute('aria-expanded'),'false');
+    await page.locator('.study .plot svg').last().waitFor({state:'attached'});
+    assert.equal(await page.locator('.study .plot svg').count(),3);
+    const choices=page.locator('.sample button');
+    assert.equal(await choices.count(),6);
+    for(const button of await choices.all()){
+      await button.click();
+      assert.equal(await button.getAttribute('aria-pressed'),'true');
+      assert.match(await page.locator('.sample code').innerText(),/summits/i);
+      await assertNoOverflow(page);
+    }
+    await page.locator('.sample a').click();
+    await page.getByRole('tab',{name:'Tableau',selected:true}).waitFor({timeout:7000});
+    assert.deepEqual([...errors,...requests],[]);
+  }));
+  await check('Redesign: search within library domains and clear results',()=>withPage(390,844,async(page,errors,requests)=>{
+    await goto(page,'/dashboards/');
+    const box=page.getByRole('searchbox');
+    await box.fill('taxi');
+    assert.equal(await page.locator('.library-card:visible').count(),1);
+    await page.getByRole('button',{name:'Commercial',exact:true}).click();
+    assert.ok(await page.locator('.empty-results').isVisible());
+    await box.fill('');
+    assert.equal(await page.locator('.library-card:visible').count(),4);
+    await assertNoOverflow(page);
+    assert.deepEqual([...errors,...requests],[]);
+  }));
+  await check('Redesign: hover a chart mark and dismiss the tooltip',()=>withPage(320,870,async page=>{
+    await goto(page,'/dashboards/superstore.html');
+    await page.locator('.bar-track').first().hover();
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    const tooltip=page.locator('.chart-tip');
+    assert.ok(await tooltip.isVisible());
+    assert.match(await tooltip.textContent(),/Margin/);
+    await page.keyboard.press('Escape');
+    assert.ok(await tooltip.isHidden());
+  }));
+  const additions = ['himalaya','india-trade','superstore','cfpb-complaints','flight-delays',
+    'nyc-taxi','owid-energy','worldbank-fiscal','supply-chain','hospital-readmissions'];
+  await check('Library: domain filters',()=>withPage(390,844,async page=>{
+    await goto(page,'/dashboards/');
+    for(const [i,count] of [13,4,3,3,3].entries()){
+      await page.locator('#domains button').nth(i).click();
+      assert.equal(await page.locator('.library-card:visible').count(),count);
+    }
+    await page.locator('#domains button').first().click();
+    assert.equal(await page.locator('.library-figure svg > *').count()>13,true);
+  }));
+  for(const name of ['ecommerce','airbnb','videogames',...additions]){
+    const path='/dashboards/'+name+'.html';
+    await check('Library: '+name,()=>withPage(1440,900,async(page,errors,requests)=>{
+      page.setDefaultTimeout(10000);
+      const external=[];
+      page.on('request',r=>{ if(r.resourceType()==='script' && new URL(r.url()).origin!==origin) external.push(r.url()); });
+      await goto(page,path);
+      const selects=page.locator('main select');
+      await selects.first().waitFor();
+      await assertNoOverflow(page);
+      assert.ok(await page.locator('.chart svg, .bar-list, .heatmap').count()>=4);
+      assert.equal(await page.locator('.chart img,script:not([type=module])').count(),0);
+      assert.doesNotMatch(await kpiText(page),/NaN|undefined|Infinity/);
+      const tabs=page.getByRole('tab');
+      assert.deepEqual(await tabs.allTextContents(),['Python','R','Databricks','Excel','Power BI','Tableau']);
+      await page.getByRole('link',{name:'Jump to code ↓'}).click();
+      await tabs.first().focus();
+      for(let i=0;i<6;i++){
+        assert.equal(await tabs.nth(i).getAttribute('aria-selected'),'true');
+        const panel=page.getByRole('tabpanel');
+        assert.equal(await panel.count(),1);
+        assert.ok((await panel.locator('code').first().textContent()).length>100);
+        await page.keyboard.press('ArrowRight');
+      }
+      await page.keyboard.press('ArrowLeft');
+      assert.equal(await tabs.last().getAttribute('aria-selected'),'true');
+      await page.keyboard.press('Home');
+      await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin});
+      const copy=page.getByRole('tabpanel').getByRole('button',{name:'Copy'}).first();
+      await copy.click();
+      await page.getByText('Copied',{exact:true}).waitFor();
+      assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),await page.locator('#code code').first().textContent());
+      await page.screenshot({path:evidence+'/'+name+'-code.jpg'});
+      const action=page.locator('.chart-actions').first();
+      await action.locator('summary').click();
+      const [download]=await Promise.all([page.waitForEvent('download'),action.locator('[data-csv]').click()]);
+      assert.ok((await readFile(await download.path(),'utf8')).split(/\r?\n/).length>=2);
+      if(additions.includes(name)){
+        assert.equal(await selects.count(),3);
+        await page.locator('[data-filter-key]').first().click();
+        assert.ok(new URL(page.url()).search);
+        await reset(page).click();
+        for(let i=0;i<3;i++){
+          const control=selects.nth(i);
+          await control.selectOption({index:1});
+          const query=new URL(page.url()).searchParams;
+          assert.equal(query.get(await control.getAttribute('name')),await control.inputValue());
+          if(i===0){
+            const selected=await control.inputValue();
+            await page.reload();
+            await control.waitFor();
+            assert.equal(await control.inputValue(),selected);
+          }
+          await reset(page).click();
+        }
+        await accessibility(page,name);
+      }
+      await page.locator('[data-charts]').evaluate(node=>node.scrollIntoView());
+      await page.screenshot({path:evidence+'/'+name+'-comparisons.jpg'});
+      await page.evaluate(()=>scrollTo(0,0));
+      await page.screenshot({path:evidence+'/'+name+'-overview.jpg'});
+      for(const width of [768,390,320]){
+        await page.setViewportSize({width,height:844});
+        // Wait for responsive media queries and font metrics after a desktop resize.
+        await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+        await assertNoOverflow(page);
+        if(width===390)await page.screenshot({path:evidence+'/'+name+'-mobile.jpg'});
+      }
+      assert.deepEqual([...errors,...requests,...external],[]);
+    }));
+  }
   for(const [width,height] of [[320,844],[390,844],[768,1024],[1440,900],[1920,1080]]){
     for(const [label,path] of [['Homepage','/'],['Dashboards index','/dashboards/'],...definitions]){
       await check(label+' '+width+'px: no page overflow',()=>withPage(width,height,async(page,errors,requests)=>{

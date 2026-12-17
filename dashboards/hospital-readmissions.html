@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hospital Utilization &amp; 30-Day Readmission Drivers | Biswajit Mondal</title>
+<meta name="description" content="How does early readmission vary with length of stay, admission source and prior inpatient visits?"><meta name="theme-color" content="#040711">
+<link rel="canonical" href="https://sciencenerd-des.github.io/dashboards/hospital-readmissions.html"><link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/dm-sans.woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/dashboard.css">
+<meta property="og:type" content="website"><meta property="og:title" content="Hospital Utilization &amp; 30-Day Readmission Drivers"><meta property="og:description" content="How does early readmission vary with length of stay, admission source and prior inpatient visits?"><meta property="og:url" content="https://sciencenerd-des.github.io/dashboards/hospital-readmissions.html">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="container site-header-inner">
+<a class="site-brand" href="/" aria-label="Biswajit Mondal home"><img width="59" height="34" src="/assets/mark.svg" alt="BM"></a>
+<span class="location"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25"><circle cx="10" cy="10" r="9"/><ellipse cx="10" cy="10" rx="4" ry="9"/><path d="M1 10h18"/></svg>Kolkata, IN <time id="clock"></time></span>
+<nav class="site-nav" aria-label="Main navigation"><a href="/#work">Work</a><a href="/dashboards/" aria-current="true">Dashboards</a><a href="/#skills">Skills</a><a href="/#approach">Approach</a></nav>
+<a class="contact-link" href="/#contact">Let’s talk <span aria-hidden="true">↗</span></a>
+<button id="menu" type="button" aria-expanded="false" aria-label="Navigation menu" hidden><i></i><i></i></button>
+</div></header>
+<script type="module" src="/assets/site.js"></script>
+<main class="container" id="main" data-dashboard="hospital-readmissions">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Portfolio</a><span aria-hidden="true">/</span><a href="/dashboards/">Dashboards</a><span aria-hidden="true">/</span><span aria-current="page">Hospital Utilization &amp; 30-Day Readmission Drivers</span></nav>
+<header class="dash-hero"><div><p class="eyebrow">13 / Public &amp; Risk</p><h1>Hospital Utilization &amp; 30-Day Readmission Drivers</h1><p>How does early readmission vary with length of stay, admission source and prior inpatient visits?</p></div><div class="hero-meta"><p class="eyebrow">Dataset</p><strong>UCI · Diabetes care at 130 US hospitals · 1999–2008</strong><span>Public historical data</span><a href="#code">Jump to code ↓</a><br><a href="#methodology">Source and methodology ↓</a></div></header>
+<p id="dashboard-loading" class="dash-message" role="status">Loading dashboard data…</p>
+<noscript><p class="dash-message">Enable JavaScript to filter and explore this dashboard. Dataset notes are available below.</p></noscript>
+<div id="dashboard-content" hidden>
+<form class="filter-bar" id="dashboard-filters" aria-label="Dashboard filters"></form>
+<p class="filter-status" id="dashboard-status" role="status"></p>
+<p class="filter-note" data-filter-note hidden></p>
+<section aria-labelledby="measures-title"><h2 class="section-heading" id="measures-title">Key measures</h2><p class="chart-desc">Measures update with all three filters.</p><div class="dashboard-kpis" data-kpis></div></section>
+<section aria-labelledby="charts-title"><h2 class="section-heading" id="charts-title">Analysis</h2><div class="dashboard-charts" data-charts></div></section>
+
+<section class="dashboard-extra" aria-label="Detailed results" data-extra hidden></section>
+</div>
+<section id="code" aria-labelledby="code-title"><p class="eyebrow">Reproducible analysis</p>
+<h2 id="code-title" class="section-heading">Code across six tools</h2>
+<p class="chart-desc">Run the Python build from the repository root. The other examples use raw_data/hospital-readmissions.csv to recreate the full-sample measures. BI files are implementation examples. <a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/README.md">Build instructions</a></p>
+<details><summary>Python</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/build_hospital-readmissions.py">scripts/build_hospital-readmissions.py ↗</a></header><pre tabindex="0" aria-label="scripts/build_hospital-readmissions.py"><code>from zipfile import ZipFile
+import pandas as pd
+from pipeline import RAW, csv, keys, publish
+
+d = csv(
+    "uci.zip",
+    "diabetic_data.csv",
+    usecols=[
+        "encounter_id",
+        "age",
+        "admission_type_id",
+        "admission_source_id",
+        "medical_specialty",
+        "number_inpatient",
+        "time_in_hospital",
+        "readmitted",
+    ],
+)
+keys(d, ["encounter_id"])
+with ZipFile(RAW / "uci.zip") as z:
+    mapping = z.read("IDS_mapping.csv").decode().strip().splitlines()
+
+
+def labels(field):
+    result = {}
+    for line in mapping[mapping.index(field + ",description") + 1 :]:
+        k, name = line.split(",", 1)
+        if not k:
+            break
+        result[int(k)] = name.strip() if name.strip() != "NULL" else "Unspecified"
+    return d[field].map(result)
+
+
+d["source"] = labels("admission_source_id")
+d["admission"] = labels("admission_type_id")
+d["specialty"] = d.medical_specialty.replace("?", "Unreported")
+d["prior"] = d.number_inpatient.clip(upper=3).astype(str).replace("3", "3+")
+d["stay"] = pd.cut(d.time_in_hospital, [0, 2, 4, 7, 14], labels=["1–2", "3–4", "5–7", "8–14"])
+d["encounters"] = 1
+d["days"] = d.time_in_hospital
+assert d.readmitted.isin(["NO", "&gt;30", "&lt;30"]).all()
+d["returns"] = d.readmitted.eq("&lt;30").astype(int)
+publish(
+    "hospital-readmissions",
+    d,
+    "age admission specialty source prior stay",
+    "encounters returns days",
+    len(d),
+    excluded=0,
+    unreported=int(d.specialty.eq("Unreported").sum()),
+)
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/pipeline.py">scripts/pipeline.py ↗</a></header><pre tabindex="0" aria-label="scripts/pipeline.py"><code>"""Shared controls. Keep source records and local BI extracts outside the site."""
+
+from pathlib import Path
+from zipfile import ZipFile
+import json
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "raw_data"
+DATA = ROOT / "dashboards/data"
+
+
+def csv(archive, member, **kwargs):
+    with ZipFile(RAW / archive) as bundle, bundle.open(member) as stream:
+        return pd.read_csv(stream, **kwargs)
+
+
+def keys(frame, fields):
+    missing = frame[fields].isna().any(axis=1).sum()
+    duplicates = frame.duplicated(fields).sum()
+    print(f"{fields} • {len(frame):,} rows, {missing} missing keys, {duplicates} duplicates")
+    if missing or duplicates:
+        raise ValueError("Invalid grain. Resolve source keys before aggregating.")
+
+
+def publish(slug, frame, dimensions, measures, raw, *, original=False, **audit):
+    dims, cols = dimensions.split(), measures.split()
+    frame = frame.copy()
+    frame[cols] = frame[cols].apply(pd.to_numeric)
+    if frame[dims + cols].isna().any().any() or not np.isfinite(frame[cols]).all().all():
+        raise ValueError("Missing dimension or non-finite measure")
+    grouped = frame.groupby(dims, as_index=False, observed=True, sort=True)[cols].sum()
+    keys(grouped, dims)
+    grouped[cols] = grouped[cols].round(8)
+    totals = grouped[cols].sum()
+    np.testing.assert_allclose(frame[cols].sum(), totals, rtol=1e-10, atol=1e-5)
+    report = dict(raw=raw, groups=len(grouped), **audit, totals=totals.round(6).to_dict())
+    print(slug, json.dumps(report, ensure_ascii=False))
+    grouped.to_csv(RAW / (slug + ".csv"), index=False)
+    if not original:
+        payload = dict(dimensions=dims, measures=cols, audit=report, rows=grouped.values.tolist())
+        (DATA / (slug + ".json")).write_text(
+            json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n"
+        )
+</code></pre></article>
+</details>
+<details><summary>R</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/r/analyze_hospital-readmissions.R">scripts/r/analyze_hospital-readmissions.R ↗</a></header><pre tabindex="0" aria-label="scripts/r/analyze_hospital-readmissions.R"><code># Run the Python build first, then run from the repository root.
+library(dplyr)
+facts &lt;- read.csv("raw_data/hospital-readmissions.csv", na.strings = "", check.names = FALSE)
+stopifnot(!anyNA(facts), !anyDuplicated(facts[c("age", "admission", "specialty", "source", "prior", "stay")]))
+stopifnot(isTRUE(all.equal(sum(facts$encounters), 101766, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$returns), 11357, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$days), 447362, tolerance=1e-7)))
+headline &lt;- summarise(facts,
+  volume = sum(facts$encounters),
+  early = sum(facts$returns),
+  risk = if (sum(facts$encounters) &gt; 0) (100 * sum(facts$returns)) / sum(facts$encounters) else NA_real_,
+  los = if (sum(facts$encounters) &gt; 0) (1 * sum(facts$days)) / sum(facts$encounters) else NA_real_)
+print(as.data.frame(headline), digits = 12)
+# Machine-readable parity check against the dashboard model.
+if (nzchar(Sys.getenv("KPI_OUT"))) write.csv(headline, file.path(Sys.getenv("KPI_OUT"), "hospital-readmissions.csv"), row.names=FALSE)
+# Exploratory variation in encounters across age groups at the exported grain.
+# The interval describes the mean group total, not individual observations.
+groups &lt;- facts |&gt; group_by(age) |&gt; summarise(amount = sum(encounters), .groups = "drop")
+if (nrow(groups) &gt; 1 &amp;&amp; sd(groups$amount) &gt; 0) print(t.test(groups$amount)$conf.int)
+</code></pre></article>
+</details>
+<details><summary>Databricks</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/hospital-readmissions_lakehouse.py">bi/databricks/hospital-readmissions_lakehouse.py ↗</a></header><pre tabindex="0" aria-label="bi/databricks/hospital-readmissions_lakehouse.py"><code># Databricks notebook source
+# Lakeflow Python pipeline. Set target catalog analytics, schema portfolio.
+# Upload the Python extract to the incoming Unity Catalog volume.
+import dlt
+from pyspark.sql import functions as F
+
+# COMMAND ----------
+@dlt.table(name="hospital_readmissions_bronze")
+def bronze():
+    return (spark.read.option("header", True).option("multiLine", True)
+            .option("escape", '"').schema("`age` STRING, `admission` STRING, `specialty` STRING, `source` STRING, `prior` STRING, `stay` STRING, `encounters` DOUBLE, `returns` DOUBLE, `days` DOUBLE")
+            .csv("/Volumes/analytics/portfolio/incoming/hospital-readmissions.csv"))
+
+# COMMAND ----------
+@dlt.table(name="hospital_readmissions_silver")
+@dlt.expect_or_drop("complete_hospital_readmissions", "`age` IS NOT NULL AND `admission` IS NOT NULL AND `specialty` IS NOT NULL AND `source` IS NOT NULL AND `prior` IS NOT NULL AND `stay` IS NOT NULL AND `encounters` IS NOT NULL AND `returns` IS NOT NULL AND `days` IS NOT NULL")
+def silver():
+    return dlt.read("hospital_readmissions_bronze").dropDuplicates(['age', 'admission', 'specialty', 'source', 'prior', 'stay'])
+
+# COMMAND ----------
+@dlt.table(name="hospital_readmissions_gold", cluster_by=["age"])
+def gold():
+    return dlt.read("hospital_readmissions_silver").groupBy(*['age', 'admission', 'specialty', 'source', 'prior', 'stay']).agg(
+        F.sum("encounters").alias("encounters"),
+        F.sum("returns").alias("returns"),
+        F.sum("days").alias("days"))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/hospital-readmissions_dbsql.sql">bi/databricks/hospital-readmissions_dbsql.sql ↗</a></header><pre tabindex="0" aria-label="bi/databricks/hospital-readmissions_dbsql.sql"><code>-- Run after the pipeline. Use a managed Delta table for a clustered serving copy.
+CREATE OR REPLACE TABLE analytics.portfolio.hospital_readmissions_report
+USING DELTA CLUSTER BY (`age`) AS
+SELECT * FROM analytics.portfolio.hospital_readmissions_gold;
+
+SELECT
+  SUM(`encounters`) AS `Encounters`,
+  SUM(`returns`) AS `Early returns`,
+  try_divide(100 * SUM(`returns`), SUM(`encounters`)) AS `Readmission rate`,
+  try_divide(1 * SUM(`days`), SUM(`encounters`)) AS `Length of stay`
+FROM analytics.portfolio.hospital_readmissions_report;
+
+SELECT `age`,
+  SUM(`encounters`) AS `Encounters`,
+  SUM(`returns`) AS `Early returns`,
+  try_divide(100 * SUM(`returns`), SUM(`encounters`)) AS `Readmission rate`,
+  try_divide(1 * SUM(`days`), SUM(`encounters`)) AS `Length of stay`
+FROM analytics.portfolio.hospital_readmissions_report
+GROUP BY `age` ORDER BY 2 DESC;
+</code></pre></article>
+</details>
+<details><summary>Excel</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/excel/hospital-readmissions.txt">bi/excel/hospital-readmissions.txt ↗</a></header><pre tabindex="0" aria-label="bi/excel/hospital-readmissions.txt"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "hospital-readmissions.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"age", type text}, {"admission", type text}, {"specialty", type text}, {"source", type text}, {"prior", type text}, {"stay", type text}, {"encounters", type number}, {"returns", type number}, {"days", type number}}, "en-US")
+in
+    Typed
+
+Excel 365 · use number format for rates already multiplied by 100
+Encounters
+=SUM(Facts[encounters])
+Early returns
+=SUM(Facts[returns])
+Readmission rate
+=IFERROR((100 * SUM(Facts[returns]))/SUM(Facts[encounters]),"")
+Length of stay
+=IFERROR((1 * SUM(Facts[days]))/SUM(Facts[encounters]),"")
+
+A2 · age list
+=SORT(UNIQUE(Facts[age]))
+B2 · encounters by age
+=SUMIFS(Facts[encounters],Facts[age],A2#)
+D2 · enter a value from A2#, then in E2
+=XLOOKUP(D2,A2#,B2#,"No match")
+</code></pre></article>
+</details>
+<details><summary>Power BI</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/hospital-readmissions_measures.dax">bi/powerbi/hospital-readmissions_measures.dax ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/hospital-readmissions_measures.dax"><code>// Create each measure separately. Percentages are in percentage points.
+KPI Encounters = SUM(Facts[encounters])
+
+KPI Early returns = SUM(Facts[returns])
+
+KPI Readmission rate = DIVIDE(100 * SUM(Facts[returns]), SUM(Facts[encounters]))
+
+KPI Length of stay = DIVIDE(1 * SUM(Facts[days]), SUM(Facts[encounters]))
+
+KPI Encounters across age = CALCULATE([KPI Encounters], REMOVEFILTERS(Facts[age]))
+
+// No dated observations. For versioned snapshots only, relate an actual
+// ingestion date to a marked Calendar[Date]. A single snapshot has no prior period.
+KPI Encounters previous snapshot month = CALCULATE([KPI Encounters], DATEADD('Calendar'[Date], -1, MONTH))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/hospital-readmissions.pq">bi/powerbi/hospital-readmissions.pq ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/hospital-readmissions.pq"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "hospital-readmissions.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"age", type text}, {"admission", type text}, {"specialty", type text}, {"source", type text}, {"prior", type text}, {"stay", type text}, {"encounters", type number}, {"returns", type number}, {"days", type number}}, "en-US")
+in
+    Typed
+</code></pre></article>
+</details>
+<details><summary>Tableau</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/tableau/hospital-readmissions_calculations.txt">bi/tableau/hospital-readmissions_calculations.txt ↗</a></header><pre tabindex="0" aria-label="bi/tableau/hospital-readmissions_calculations.txt"><code>// Connect to hospital-readmissions.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Encounters
+SUM([encounters])
+
+// KPI Early returns
+SUM([returns])
+
+// KPI Readmission rate
+IF SUM([encounters]) &gt; 0 THEN (100 * SUM([returns])) / SUM([encounters]) END
+
+// KPI Length of stay
+IF SUM([encounters]) &gt; 0 THEN (1 * SUM([days])) / SUM([encounters]) END
+
+// encounters by age
+{ FIXED [age] : SUM([encounters]) }
+
+// encounters across all groups
+{ FIXED : SUM([encounters]) }
+</code></pre></article>
+</details>
+</section>
+<section class="methodology" aria-labelledby="methodology-heading" id="methodology">
+<p class="eyebrow">How to read the figures</p>
+<h2 class="section-heading" id="methodology-heading">Source and methodology</h2>
+<p><strong>UCI · Diabetes care at 130 US hospitals · 1999–2008</strong> · 101,766 input rows · 11,439 dashboard groups</p>
+<p><a href="https://archive.ics.uci.edu/static/public/296/diabetes+130-us+hospitals+for+years+1999-2008.zip">uci.zip</a> · <a href="https://doi.org/10.24432/C5230J">UCI record</a></p><ul><li>101,766 unique encounters. Use the archive’s admission mappings and keep 49,949 missing specialties as unreported. Count the &lt;30 label over all encounters, including repeat patients and discharges without follow-up eligibility adjustments.</li><li>These are historical, unadjusted associations. Differences do not establish causes, patient-level predictions or hospital quality.</li></ul>
+<p><strong>License and attribution</strong> · Strack et al., UCI Machine Learning Repository, DOI 10.24432/C5230J, CC BY 4.0.</p>
+<p><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/sources.json">Source URLs and snapshot checksums ↗</a> · <a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/assets/models/hospital-readmissions.js">Chart model ↗</a></p>
+</section>
+<nav class="breadcrumb" aria-label="More work"><a href="/dashboards/">All dashboards</a><span aria-hidden="true">/</span><a href="/#work">Selected work</a></nav>
+</main>
+<footer class="site-footer"><div class="container site-footer-inner"><span>Biswajit Mondal · Kolkata, India</span><nav aria-label="Footer navigation"><a href="/#work">Selected work</a><a href="/#contact">Contact</a><a href="https://github.com/sciencenerd-des">GitHub</a></nav></div></footer>
+<script type="module" src="/assets/dashboard.js"></script>
+</body></html>

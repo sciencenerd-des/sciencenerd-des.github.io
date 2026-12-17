@@ -1,0 +1,19 @@
+// Create each measure separately. Percentages are in percentage points.
+KPI Orders = SUM(Facts[order_count])
+
+KPI Delivered merchandise = SUM(Facts[merchandise_total])
+
+KPI Average order value = DIVIDE(1 * SUM(Facts[merchandise_total]), SUM(Facts[with_items]))
+
+KPI On-time delivery = DIVIDE(100 * SUM(Facts[on_time]), SUM(Facts[eligible]))
+
+KPI Average review = DIVIDE(1 * SUM(Facts[score_total]), SUM(Facts[reviews]))
+
+KPI Repeat customers = DIVIDE(100 * SUM(Facts[repeat_buyers]), SUM(Facts[buyers]))
+
+KPI Orders across state = CALCULATE([KPI Orders], REMOVEFILTERS(Facts[state]))
+
+// Calculated column on Facts. Relate it to a marked, contiguous Calendar[Date].
+PeriodStart = IF(Facts[month] <> "Full sample", DATE(VALUE(LEFT(Facts[month],4)), VALUE(RIGHT(Facts[month],2)), 1))
+
+KPI Orders prior year = CALCULATE([KPI Orders], SAMEPERIODLASTYEAR('Calendar'[Date]))

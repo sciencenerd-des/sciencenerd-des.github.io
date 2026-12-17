@@ -1,0 +1,27 @@
+// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath & "supply-chain.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"market", type text}, {"mode", type text}, {"department", type text}, {"year", type text}, {"lines", type number}, {"late", type number}, {"actual", type number}, {"slip", type number}}, "en-US")
+in
+    Typed
+
+Excel 365 · use number format for rates already multiplied by 100
+Order lines
+=SUM(Facts[lines])
+Late lines
+=SUM(Facts[late])
+Late share
+=IFERROR((100 * SUM(Facts[late]))/SUM(Facts[lines]),"")
+Time to ship
+=IFERROR((1 * SUM(Facts[actual]))/SUM(Facts[lines]),"")
+Slippage
+=IFERROR((1 * SUM(Facts[slip]))/SUM(Facts[lines]),"")
+
+A2 · market list
+=SORT(UNIQUE(Facts[market]))
+B2 · lines by market
+=SUMIFS(Facts[lines],Facts[market],A2#)
+D2 · enter a value from A2#, then in E2
+=XLOOKUP(D2,A2#,B2#,"No match")

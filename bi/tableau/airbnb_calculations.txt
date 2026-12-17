@@ -1,0 +1,25 @@
+// Connect to airbnb.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Listings
+SUM([listing_count])
+
+// KPI Mean nightly asking price
+IF SUM([listing_count]) > 0 THEN (1 * SUM([price_total])) / SUM([listing_count]) END
+
+// KPI Calendar value proxy
+SUM([calendar_value])
+
+// KPI Unavailable nights
+SUM([nights])
+
+// KPI Mean review score
+IF SUM([rated]) > 0 THEN (1 * SUM([scores])) / SUM([rated]) END
+
+// KPI Review rows
+SUM([review_rows])
+
+// listing_count by room
+{ FIXED [room] : SUM([listing_count]) }
+
+// listing_count across all groups
+{ FIXED : SUM([listing_count]) }

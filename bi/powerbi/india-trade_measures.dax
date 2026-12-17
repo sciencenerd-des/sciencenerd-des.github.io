@@ -1,0 +1,17 @@
+// Create each measure separately. Percentages are in percentage points.
+KPI Trade value = SUM(Facts[value])
+
+KPI Exports = SUM(Facts[exports])
+
+KPI Imports = SUM(Facts[imports])
+
+KPI Net contribution = SUM(Facts[balance])
+
+KPI Import share = DIVIDE(100 * SUM(Facts[imports]), SUM(Facts[value]))
+
+KPI Trade value across partner = CALCULATE([KPI Trade value], REMOVEFILTERS(Facts[partner]))
+
+// Calculated column on Facts. Relate it to a marked, contiguous Calendar[Date].
+PeriodStart = DATE(VALUE(Facts[year]), 1, 1)
+
+KPI Trade value prior year = CALCULATE([KPI Trade value], SAMEPERIODLASTYEAR('Calendar'[Date]))
