@@ -136,6 +136,16 @@ try {
       const target=new URL(path,origin).href;
       assert.ok(await links.evaluateAll((links,url)=>links.some(link=>link.href===url),target),path+' missing homepage link');
     }
+    assert.deepEqual(await page.locator('#prices li').evaluateAll(cards=>cards.map(card=>[
+      card.querySelector('h3').textContent,card.querySelector('.price').textContent
+    ])), [
+      ['Repeat purchase diagnostic','From ₹15,000 per project'],
+      ['KPI dashboard starter','From ₹20,000 per project'],
+      ['Reconciliation workbook','From ₹12,500 per project']
+    ]);
+    assert.equal(await page.locator('.site-nav').getByRole('link',{name:'Prices'}).getAttribute('href'),'/#prices');
+    assert.equal(await page.getByRole('link',{name:'Request a quote'}).getAttribute('href'),'#contact');
+    assert.equal(await page.getByRole('link',{name:'See the cohort example'}).getAttribute('href'),'/dashboards/ecommerce.html#retention');
     assert.ok(await page.locator('a[href^="mailto:"]').count(),'No contact mailto link');
     await page.keyboard.press('Tab');
     assert.ok(await page.evaluate(()=>document.activeElement.tagName==='A'||document.activeElement.tagName==='BUTTON'),'Keyboard cannot reach an interactive element');
