@@ -1,0 +1,22 @@
+// Connect to supply-chain.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Order lines
+SUM([lines])
+
+// KPI Late lines
+SUM([late])
+
+// KPI Late share
+IF SUM([lines]) > 0 THEN (100 * SUM([late])) / SUM([lines]) END
+
+// KPI Time to ship
+IF SUM([lines]) > 0 THEN (1 * SUM([actual])) / SUM([lines]) END
+
+// KPI Slippage
+IF SUM([lines]) > 0 THEN (1 * SUM([slip])) / SUM([lines]) END
+
+// lines by market
+{ FIXED [market] : SUM([lines]) }
+
+// lines across all groups
+{ FIXED : SUM([lines]) }

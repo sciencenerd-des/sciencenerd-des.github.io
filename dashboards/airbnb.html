@@ -3,20 +3,25 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seattle short-term rental market | Biswajit Mondal</title>
-<meta name="description" content="Benchmark nightly asking prices by room type, bedroom count and ZIP, then assess what the historical calendar can and cannot tell you about earning potential."><meta name="theme-color" content="#f5f4ef">
+<meta name="description" content="Benchmark nightly asking prices by room type, bedroom count and ZIP, then assess what the historical calendar can and cannot tell you about earning potential."><meta name="theme-color" content="#040711">
 <link rel="canonical" href="https://sciencenerd-des.github.io/dashboards/airbnb.html"><link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/dm-sans.woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/dashboard.css">
 <meta property="og:type" content="website"><meta property="og:title" content="Seattle short-term rental market"><meta property="og:description" content="Benchmark nightly asking prices by room type, bedroom count and ZIP, then assess what the historical calendar can and cannot tell you about earning potential."><meta property="og:url" content="https://sciencenerd-des.github.io/dashboards/airbnb.html">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header"><div class="container site-header-inner">
-<a class="site-brand" href="/"><span class="site-mark" aria-hidden="true">BM</span><span><strong>Biswajit Mondal</strong><small>Analytics &amp; Decision Support</small></span></a>
-<nav class="site-nav" aria-label="Main navigation"><a href="/#work">Work</a><a href="/dashboards/" aria-current="true">Dashboards</a><a href="/#contact">Contact <span aria-hidden="true">↗</span></a></nav>
+<a class="site-brand" href="/" aria-label="Biswajit Mondal home"><img width="59" height="34" src="/assets/mark.svg" alt="BM"></a>
+<span class="location"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25"><circle cx="10" cy="10" r="9"/><ellipse cx="10" cy="10" rx="4" ry="9"/><path d="M1 10h18"/></svg>Kolkata, IN <time id="clock"></time></span>
+<nav class="site-nav" aria-label="Main navigation"><a href="/#work">Work</a><a href="/dashboards/" aria-current="true">Dashboards</a><a href="/#skills">Skills</a><a href="/#approach">Approach</a></nav>
+<a class="contact-link" href="/#contact">Let’s talk <span aria-hidden="true">↗</span></a>
+<button id="menu" type="button" aria-expanded="false" aria-label="Navigation menu" hidden><i></i><i></i></button>
 </div></header>
+<script type="module" src="/assets/site.js"></script>
 <main class="container" id="main" data-dashboard="airbnb">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Portfolio</a><span aria-hidden="true">/</span><a href="/dashboards/">Dashboards</a><span aria-hidden="true">/</span><span aria-current="page">Seattle Airbnb</span></nav>
-<header class="dash-hero"><div><p class="eyebrow">HOSPITALITY / MARKET BENCHMARK</p><h1>Seattle short-term rental market</h1><p>Benchmark nightly asking prices by room type, bedroom count and ZIP, then assess what the historical calendar can and cannot tell you about earning potential.</p></div><div class="hero-meta"><p class="eyebrow">Dataset</p><strong>Seattle Airbnb · Historical snapshot</strong><span>Portfolio demonstration · Public historical data</span><a href="#methodology">Source and methodology ↓</a></div></header>
+<header class="dash-hero"><div><p class="eyebrow">HOSPITALITY / MARKET BENCHMARK</p><h1>Seattle short-term rental market</h1><p>Benchmark nightly asking prices by room type, bedroom count and ZIP, then assess what the historical calendar can and cannot tell you about earning potential.</p></div><div class="hero-meta"><p class="eyebrow">Dataset</p><strong>Seattle Airbnb · Historical snapshot</strong><span>Portfolio demonstration · Public historical data</span><a href="#code">Jump to code ↓</a><br><a href="#methodology">Source and methodology ↓</a></div></header>
 <p id="dashboard-loading" class="dash-message" role="status">Loading dashboard data…</p>
 <noscript><p class="dash-message">Enable JavaScript to filter and explore this dashboard. Dataset notes are available below.</p></noscript>
 <div id="dashboard-content" hidden>
@@ -27,6 +32,258 @@
 <section aria-labelledby="charts-title"><h2 class="section-heading" id="charts-title">Analysis</h2><div class="dashboard-charts" data-charts></div></section>
 <section class="dashboard-extra" aria-label="Detailed results" data-extra hidden></section>
 </div>
+<section id="code" aria-labelledby="code-title"><p class="eyebrow">Reproducible analysis</p>
+<h2 id="code-title" class="section-heading">Code across six tools</h2>
+<p class="chart-desc">Run the Python build from the repository root. The other examples use raw_data/airbnb.csv to recreate the full-sample measures. BI files are implementation examples. <a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/README.md">Build instructions</a></p>
+<details><summary>Python</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/build_airbnb.py">scripts/build_airbnb.py ↗</a></header><pre tabindex="0" aria-label="scripts/build_airbnb.py"><code>import json
+import pandas as pd
+from pipeline import DATA, publish
+
+f = json.loads((DATA / "f_airbnb.json").read_text())
+meta = json.loads((DATA / "airbnb.json").read_text())["meta"]
+d = pd.DataFrame(
+    dict(
+        room=[f["rooms"][i] for i in f["room"]],
+        area=f["zip"],
+        price_total=f["price"],
+        scores=f["rating"],
+        nights=list(map(sum, f["nights"])),
+    )
+)
+assert len(d) == meta["listings"] and d.price_total.notna().all()
+d["listing_count"] = 1
+d["area"] = d.area.fillna("Unknown").replace("", "Unknown")
+d["rated"] = d.scores.notna().astype(int)
+d["calendar_value"] = d.price_total * d.nights
+d["review_rows"] = 0
+d.loc[len(d), ["room", "area", "review_rows"]] = ["Full sample", "Full sample", meta["reviews"]]
+publish(
+    "airbnb",
+    d.fillna(0),
+    "room area",
+    "listing_count price_total calendar_value nights scores rated review_rows",
+    meta["listings"],
+    original=True,
+)
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/pipeline.py">scripts/pipeline.py ↗</a></header><pre tabindex="0" aria-label="scripts/pipeline.py"><code>"""Shared controls. Keep source records and local BI extracts outside the site."""
+
+from pathlib import Path
+from zipfile import ZipFile
+import json
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "raw_data"
+DATA = ROOT / "dashboards/data"
+
+
+def csv(archive, member, **kwargs):
+    with ZipFile(RAW / archive) as bundle, bundle.open(member) as stream:
+        return pd.read_csv(stream, **kwargs)
+
+
+def keys(frame, fields):
+    missing = frame[fields].isna().any(axis=1).sum()
+    duplicates = frame.duplicated(fields).sum()
+    print(f"{fields} • {len(frame):,} rows, {missing} missing keys, {duplicates} duplicates")
+    if missing or duplicates:
+        raise ValueError("Invalid grain. Resolve source keys before aggregating.")
+
+
+def publish(slug, frame, dimensions, measures, raw, *, original=False, **audit):
+    dims, cols = dimensions.split(), measures.split()
+    frame = frame.copy()
+    frame[cols] = frame[cols].apply(pd.to_numeric)
+    if frame[dims + cols].isna().any().any() or not np.isfinite(frame[cols]).all().all():
+        raise ValueError("Missing dimension or non-finite measure")
+    grouped = frame.groupby(dims, as_index=False, observed=True, sort=True)[cols].sum()
+    keys(grouped, dims)
+    grouped[cols] = grouped[cols].round(8)
+    totals = grouped[cols].sum()
+    np.testing.assert_allclose(frame[cols].sum(), totals, rtol=1e-10, atol=1e-5)
+    report = dict(raw=raw, groups=len(grouped), **audit, totals=totals.round(6).to_dict())
+    print(slug, json.dumps(report, ensure_ascii=False))
+    grouped.to_csv(RAW / (slug + ".csv"), index=False)
+    if not original:
+        payload = dict(dimensions=dims, measures=cols, audit=report, rows=grouped.values.tolist())
+        (DATA / (slug + ".json")).write_text(
+            json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n"
+        )
+</code></pre></article>
+</details>
+<details><summary>R</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/r/analyze_airbnb.R">scripts/r/analyze_airbnb.R ↗</a></header><pre tabindex="0" aria-label="scripts/r/analyze_airbnb.R"><code># Run the Python build first, then run from the repository root.
+library(dplyr)
+facts &lt;- read.csv("raw_data/airbnb.csv", na.strings = "", check.names = FALSE)
+stopifnot(!anyNA(facts), !anyDuplicated(facts[c("room", "area")]))
+
+headline &lt;- summarise(facts,
+  listings = sum(facts$listing_count),
+  asking = if (sum(facts$listing_count) &gt; 0) (1 * sum(facts$price_total)) / sum(facts$listing_count) else NA_real_,
+  proxy = sum(facts$calendar_value),
+  unavailable = sum(facts$nights),
+  score = if (sum(facts$rated) &gt; 0) (1 * sum(facts$scores)) / sum(facts$rated) else NA_real_,
+  reviews = sum(facts$review_rows))
+print(as.data.frame(headline), digits = 12)
+# Machine-readable parity check against the dashboard model.
+if (nzchar(Sys.getenv("KPI_OUT"))) write.csv(headline, file.path(Sys.getenv("KPI_OUT"), "airbnb.csv"), row.names=FALSE)
+# Exploratory variation in listing_count across room groups at the exported grain.
+# The interval describes the mean group total, not individual observations.
+groups &lt;- facts |&gt; group_by(room) |&gt; summarise(amount = sum(listing_count), .groups = "drop")
+if (nrow(groups) &gt; 1 &amp;&amp; sd(groups$amount) &gt; 0) print(t.test(groups$amount)$conf.int)
+</code></pre></article>
+</details>
+<details><summary>Databricks</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/airbnb_lakehouse.py">bi/databricks/airbnb_lakehouse.py ↗</a></header><pre tabindex="0" aria-label="bi/databricks/airbnb_lakehouse.py"><code># Databricks notebook source
+# Lakeflow Python pipeline. Set target catalog analytics, schema portfolio.
+# Upload the Python extract to the incoming Unity Catalog volume.
+import dlt
+from pyspark.sql import functions as F
+
+# COMMAND ----------
+@dlt.table(name="airbnb_bronze")
+def bronze():
+    return (spark.read.option("header", True).option("multiLine", True)
+            .option("escape", '"').schema("`room` STRING, `area` STRING, `listing_count` DOUBLE, `price_total` DOUBLE, `calendar_value` DOUBLE, `nights` DOUBLE, `scores` DOUBLE, `rated` DOUBLE, `review_rows` DOUBLE")
+            .csv("/Volumes/analytics/portfolio/incoming/airbnb.csv"))
+
+# COMMAND ----------
+@dlt.table(name="airbnb_silver")
+@dlt.expect_or_drop("complete_airbnb", "`room` IS NOT NULL AND `area` IS NOT NULL AND `listing_count` IS NOT NULL AND `price_total` IS NOT NULL AND `calendar_value` IS NOT NULL AND `nights` IS NOT NULL AND `scores` IS NOT NULL AND `rated` IS NOT NULL AND `review_rows` IS NOT NULL")
+def silver():
+    return dlt.read("airbnb_bronze").dropDuplicates(['room', 'area'])
+
+# COMMAND ----------
+@dlt.table(name="airbnb_gold", cluster_by=["room"])
+def gold():
+    return dlt.read("airbnb_silver").groupBy(*['room', 'area']).agg(
+        F.sum("listing_count").alias("listing_count"),
+        F.sum("price_total").alias("price_total"),
+        F.sum("calendar_value").alias("calendar_value"),
+        F.sum("nights").alias("nights"),
+        F.sum("scores").alias("scores"),
+        F.sum("rated").alias("rated"),
+        F.sum("review_rows").alias("review_rows"))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/airbnb_dbsql.sql">bi/databricks/airbnb_dbsql.sql ↗</a></header><pre tabindex="0" aria-label="bi/databricks/airbnb_dbsql.sql"><code>-- Run after the pipeline. Use a managed Delta table for a clustered serving copy.
+CREATE OR REPLACE TABLE analytics.portfolio.airbnb_report
+USING DELTA CLUSTER BY (`room`) AS
+SELECT * FROM analytics.portfolio.airbnb_gold;
+
+SELECT
+  SUM(`listing_count`) AS `Listings`,
+  try_divide(1 * SUM(`price_total`), SUM(`listing_count`)) AS `Mean nightly asking price`,
+  SUM(`calendar_value`) AS `Calendar value proxy`,
+  SUM(`nights`) AS `Unavailable nights`,
+  try_divide(1 * SUM(`scores`), SUM(`rated`)) AS `Mean review score`,
+  SUM(`review_rows`) AS `Review rows`
+FROM analytics.portfolio.airbnb_report;
+
+SELECT `room`,
+  SUM(`listing_count`) AS `Listings`,
+  try_divide(1 * SUM(`price_total`), SUM(`listing_count`)) AS `Mean nightly asking price`,
+  SUM(`calendar_value`) AS `Calendar value proxy`,
+  SUM(`nights`) AS `Unavailable nights`,
+  try_divide(1 * SUM(`scores`), SUM(`rated`)) AS `Mean review score`,
+  SUM(`review_rows`) AS `Review rows`
+FROM analytics.portfolio.airbnb_report
+GROUP BY `room` ORDER BY 2 DESC;
+</code></pre></article>
+</details>
+<details><summary>Excel</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/excel/airbnb.txt">bi/excel/airbnb.txt ↗</a></header><pre tabindex="0" aria-label="bi/excel/airbnb.txt"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "airbnb.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"room", type text}, {"area", type text}, {"listing_count", type number}, {"price_total", type number}, {"calendar_value", type number}, {"nights", type number}, {"scores", type number}, {"rated", type number}, {"review_rows", type number}}, "en-US")
+in
+    Typed
+
+Excel 365 · use number format for rates already multiplied by 100
+Listings
+=SUM(Facts[listing_count])
+Mean nightly asking price
+=IFERROR((1 * SUM(Facts[price_total]))/SUM(Facts[listing_count]),"")
+Calendar value proxy
+=SUM(Facts[calendar_value])
+Unavailable nights
+=SUM(Facts[nights])
+Mean review score
+=IFERROR((1 * SUM(Facts[scores]))/SUM(Facts[rated]),"")
+Review rows
+=SUM(Facts[review_rows])
+
+A2 · room list
+=SORT(UNIQUE(Facts[room]))
+B2 · listing_count by room
+=SUMIFS(Facts[listing_count],Facts[room],A2#)
+D2 · enter a value from A2#, then in E2
+=XLOOKUP(D2,A2#,B2#,"No match")
+</code></pre></article>
+</details>
+<details><summary>Power BI</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/airbnb_measures.dax">bi/powerbi/airbnb_measures.dax ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/airbnb_measures.dax"><code>// Create each measure separately. Percentages are in percentage points.
+KPI Listings = SUM(Facts[listing_count])
+
+KPI Mean nightly asking price = DIVIDE(1 * SUM(Facts[price_total]), SUM(Facts[listing_count]))
+
+KPI Calendar value proxy = SUM(Facts[calendar_value])
+
+KPI Unavailable nights = SUM(Facts[nights])
+
+KPI Mean review score = DIVIDE(1 * SUM(Facts[scores]), SUM(Facts[rated]))
+
+KPI Review rows = SUM(Facts[review_rows])
+
+KPI Listings across room = CALCULATE([KPI Listings], REMOVEFILTERS(Facts[room]))
+
+// No dated observations. For versioned snapshots only, relate an actual
+// ingestion date to a marked Calendar[Date]. A single snapshot has no prior period.
+KPI Listings previous snapshot month = CALCULATE([KPI Listings], DATEADD('Calendar'[Date], -1, MONTH))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/airbnb.pq">bi/powerbi/airbnb.pq ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/airbnb.pq"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "airbnb.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"room", type text}, {"area", type text}, {"listing_count", type number}, {"price_total", type number}, {"calendar_value", type number}, {"nights", type number}, {"scores", type number}, {"rated", type number}, {"review_rows", type number}}, "en-US")
+in
+    Typed
+</code></pre></article>
+</details>
+<details><summary>Tableau</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/tableau/airbnb_calculations.txt">bi/tableau/airbnb_calculations.txt ↗</a></header><pre tabindex="0" aria-label="bi/tableau/airbnb_calculations.txt"><code>// Connect to airbnb.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Listings
+SUM([listing_count])
+
+// KPI Mean nightly asking price
+IF SUM([listing_count]) &gt; 0 THEN (1 * SUM([price_total])) / SUM([listing_count]) END
+
+// KPI Calendar value proxy
+SUM([calendar_value])
+
+// KPI Unavailable nights
+SUM([nights])
+
+// KPI Mean review score
+IF SUM([rated]) &gt; 0 THEN (1 * SUM([scores])) / SUM([rated]) END
+
+// KPI Review rows
+SUM([review_rows])
+
+// listing_count by room
+{ FIXED [room] : SUM([listing_count]) }
+
+// listing_count across all groups
+{ FIXED : SUM([listing_count]) }
+</code></pre></article>
+</details>
+</section>
 <section class="methodology" aria-labelledby="methodology-heading" id="methodology"><p class="eyebrow">How to read the figures</p><h2 class="section-heading" id="methodology-heading">Source and methodology</h2><p>Seattle Airbnb workbook extracts: 3,818 listings, 84,849 review rows and 1,048,575 calendar rows.</p><ul><li>Historical dataset, not current market conditions. Calendar coverage runs from 4 January 2016 to 2 January 2017 and contains records for 2,873 of 3,818 listings. The January 2017 value covers two days only.</li><li>The nightly price is an asking price in USD. Mean price and mean review score give each listing equal weight; review scores exclude listings with no score. Median price is the middle listing price.</li><li>Calendar value is unavailable nights multiplied by the listing’s stated nightly asking price, then summed. This is a proxy, not revenue, occupancy, or a forecast. Unavailable nights may be host-blocked, and actual transaction prices, fees and operating expenses are unknown.</li><li>Bedroom, room and ZIP comparisons retain that dimension as a benchmark and apply the other filters. The ZIP ranking requires 20 listings in the full comparison or five after applying a room or bedroom filter; the selected ZIP is still shown when it has a smaller sample and is marked with its count.</li><li>The ZIP location plot uses the mean latitude and longitude of the selected listings in each recognized ZIP. Points summarize this sample, not geographic boundaries. Rows lacking a bedroom count or usable ZIP are left out of those groupings, not removed from the all-market totals.</li></ul></section>
 <nav class="breadcrumb" aria-label="More work"><a href="/dashboards/">All dashboards</a><span aria-hidden="true">/</span><a href="/#work">Selected work</a></nav>
 </main>

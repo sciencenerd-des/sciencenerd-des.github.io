@@ -1,0 +1,25 @@
+// Connect to ecommerce.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Orders
+SUM([order_count])
+
+// KPI Delivered merchandise
+SUM([merchandise_total])
+
+// KPI Average order value
+IF SUM([with_items]) > 0 THEN (1 * SUM([merchandise_total])) / SUM([with_items]) END
+
+// KPI On-time delivery
+IF SUM([eligible]) > 0 THEN (100 * SUM([on_time])) / SUM([eligible]) END
+
+// KPI Average review
+IF SUM([reviews]) > 0 THEN (1 * SUM([score_total])) / SUM([reviews]) END
+
+// KPI Repeat customers
+IF SUM([buyers]) > 0 THEN (100 * SUM([repeat_buyers])) / SUM([buyers]) END
+
+// order_count by state
+{ FIXED [state] : SUM([order_count]) }
+
+// order_count across all groups
+{ FIXED : SUM([order_count]) }

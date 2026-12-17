@@ -1,0 +1,25 @@
+// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath & "hospital-readmissions.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"age", type text}, {"admission", type text}, {"specialty", type text}, {"source", type text}, {"prior", type text}, {"stay", type text}, {"encounters", type number}, {"returns", type number}, {"days", type number}}, "en-US")
+in
+    Typed
+
+Excel 365 · use number format for rates already multiplied by 100
+Encounters
+=SUM(Facts[encounters])
+Early returns
+=SUM(Facts[returns])
+Readmission rate
+=IFERROR((100 * SUM(Facts[returns]))/SUM(Facts[encounters]),"")
+Length of stay
+=IFERROR((1 * SUM(Facts[days]))/SUM(Facts[encounters]),"")
+
+A2 · age list
+=SORT(UNIQUE(Facts[age]))
+B2 · encounters by age
+=SUMIFS(Facts[encounters],Facts[age],A2#)
+D2 · enter a value from A2#, then in E2
+=XLOOKUP(D2,A2#,B2#,"No match")

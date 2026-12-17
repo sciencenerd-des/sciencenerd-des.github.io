@@ -1,0 +1,22 @@
+// Connect to worldbank-fiscal.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Tax / GDP
+IF SUM([tax_n]) > 0 THEN (1 * SUM([tax])) / SUM([tax_n]) END
+
+// KPI Expense / GDP
+IF SUM([expense_n]) > 0 THEN (1 * SUM([expense])) / SUM([expense_n]) END
+
+// KPI Fiscal balance
+IF SUM([fiscal_n]) > 0 THEN (1 * SUM([fiscal])) / SUM([fiscal_n]) END
+
+// KPI CPI inflation
+IF SUM([inflation_n]) > 0 THEN (1 * SUM([inflation])) / SUM([inflation_n]) END
+
+// KPI External debt
+IF SUM([debt_n]) > 0 THEN (1 * SUM([debt])) / SUM([debt_n]) END
+
+// tax by country
+{ FIXED [country] : SUM([tax]) }
+
+// tax across all groups
+{ FIXED : SUM([tax]) }

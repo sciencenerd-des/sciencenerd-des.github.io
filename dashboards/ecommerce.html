@@ -3,20 +3,25 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Olist e-commerce intelligence | Biswajit Mondal</title>
-<meta name="description" content="See where orders and merchandise value concentrate, how delivery relates to reviews, and whether first-time customers come back."><meta name="theme-color" content="#f5f4ef">
+<meta name="description" content="See where orders and merchandise value concentrate, how delivery relates to reviews, and whether first-time customers come back."><meta name="theme-color" content="#040711">
 <link rel="canonical" href="https://sciencenerd-des.github.io/dashboards/ecommerce.html"><link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/dm-sans.woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/dashboard.css">
 <meta property="og:type" content="website"><meta property="og:title" content="Olist e-commerce intelligence"><meta property="og:description" content="See where orders and merchandise value concentrate, how delivery relates to reviews, and whether first-time customers come back."><meta property="og:url" content="https://sciencenerd-des.github.io/dashboards/ecommerce.html">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header"><div class="container site-header-inner">
-<a class="site-brand" href="/"><span class="site-mark" aria-hidden="true">BM</span><span><strong>Biswajit Mondal</strong><small>Analytics &amp; Decision Support</small></span></a>
-<nav class="site-nav" aria-label="Main navigation"><a href="/#work">Work</a><a href="/dashboards/" aria-current="true">Dashboards</a><a href="/#contact">Contact <span aria-hidden="true">↗</span></a></nav>
+<a class="site-brand" href="/" aria-label="Biswajit Mondal home"><img width="59" height="34" src="/assets/mark.svg" alt="BM"></a>
+<span class="location"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25"><circle cx="10" cy="10" r="9"/><ellipse cx="10" cy="10" rx="4" ry="9"/><path d="M1 10h18"/></svg>Kolkata, IN <time id="clock"></time></span>
+<nav class="site-nav" aria-label="Main navigation"><a href="/#work">Work</a><a href="/dashboards/" aria-current="true">Dashboards</a><a href="/#skills">Skills</a><a href="/#approach">Approach</a></nav>
+<a class="contact-link" href="/#contact">Let’s talk <span aria-hidden="true">↗</span></a>
+<button id="menu" type="button" aria-expanded="false" aria-label="Navigation menu" hidden><i></i><i></i></button>
 </div></header>
+<script type="module" src="/assets/site.js"></script>
 <main class="container" id="main" data-dashboard="olist">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Portfolio</a><span aria-hidden="true">/</span><a href="/dashboards/">Dashboards</a><span aria-hidden="true">/</span><span aria-current="page">Olist e-commerce</span></nav>
-<header class="dash-hero"><div><p class="eyebrow">01 / Commerce intelligence</p><h1>Olist e-commerce intelligence</h1><p>See where orders and merchandise value concentrate, how delivery relates to reviews, and whether first-time customers come back.</p></div><div class="hero-meta"><p class="eyebrow">Dataset</p><strong>Brazilian e-commerce · Olist · 2016–18</strong><span>Portfolio demonstration · Public historical data</span><a href="#methodology">Source and methodology ↓</a><br><a href="#retention">Jump to retention ↓</a></div></header>
+<header class="dash-hero"><div><p class="eyebrow">01 / Commerce intelligence</p><h1>Olist e-commerce intelligence</h1><p>See where orders and merchandise value concentrate, how delivery relates to reviews, and whether first-time customers come back.</p></div><div class="hero-meta"><p class="eyebrow">Dataset</p><strong>Brazilian e-commerce · Olist · 2016–18</strong><span>Portfolio demonstration · Public historical data</span><a href="#code">Jump to code ↓</a><br><a href="#methodology">Source and methodology ↓</a><br><a href="#retention">Jump to retention ↓</a></div></header>
 <p id="dashboard-loading" class="dash-message" role="status">Loading dashboard data…</p>
 <noscript><p class="dash-message">Enable JavaScript to filter and explore this dashboard. Dataset notes are available below.</p></noscript>
 <div id="dashboard-content" hidden>
@@ -28,6 +33,280 @@
 <section class="retention-section" id="retention" tabindex="-1" aria-labelledby="retention-title" data-retention hidden></section>
 <section class="dashboard-extra" aria-label="Detailed results" data-extra hidden></section>
 </div>
+<section id="code" aria-labelledby="code-title"><p class="eyebrow">Reproducible analysis</p>
+<h2 id="code-title" class="section-heading">Code across six tools</h2>
+<p class="chart-desc">Run the Python build from the repository root. The other examples use raw_data/ecommerce.csv to recreate the full-sample measures. BI files are implementation examples. <a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/README.md">Build instructions</a></p>
+<details><summary>Python</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/build_ecommerce.py">scripts/build_ecommerce.py ↗</a></header><pre tabindex="0" aria-label="scripts/build_ecommerce.py"><code>"""Reconcile the original committed extracts without rewriting their baselines."""
+
+import json
+import pandas as pd
+from pipeline import DATA, publish
+
+f = json.loads((DATA / "f_ecom.json").read_text())
+meta = json.loads((DATA / "ecommerce.json").read_text())["meta"]
+
+
+def roll(table, columns):
+    return pd.DataFrame(f[table]).groupby(["mi", "si"])[list(columns)].sum().rename(columns=columns)
+
+
+d = (
+    pd.concat(
+        [
+            roll("heat", {"n": "order_count"}),
+            roll("deliv", {"mv": "merchandise_total", "mvn": "with_items"}),
+            roll("elig", {"n": "eligible", "ot": "on_time"}),
+            roll("rvall", {"sum": "score_total", "n": "reviews"}),
+        ],
+        axis=1,
+    )
+    .fillna(0)
+    .reset_index()
+)
+d["month"] = d.mi.map(dict(enumerate(f["months"])))
+d["state"] = d.si.map(dict(enumerate(f["states"])))
+assert (
+    d.order_count.sum() == meta["orders"]
+    and round(d.merchandise_total.sum(), 2) == meta["delivered_mv"]
+)
+# Separate full-sample row so retention never multiplies across markets.
+d["repeat_buyers"] = d["buyers"] = 0
+d.loc[len(d), ["month", "state", "repeat_buyers", "buyers"]] = [
+    "Full sample",
+    "Full sample",
+    meta["repeat"],
+    meta["customers"],
+]
+publish(
+    "ecommerce",
+    d.fillna(0),
+    "month state",
+    "order_count merchandise_total with_items eligible on_time score_total reviews repeat_buyers buyers",
+    meta["orders"],
+    original=True,
+)
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/pipeline.py">scripts/pipeline.py ↗</a></header><pre tabindex="0" aria-label="scripts/pipeline.py"><code>"""Shared controls. Keep source records and local BI extracts outside the site."""
+
+from pathlib import Path
+from zipfile import ZipFile
+import json
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "raw_data"
+DATA = ROOT / "dashboards/data"
+
+
+def csv(archive, member, **kwargs):
+    with ZipFile(RAW / archive) as bundle, bundle.open(member) as stream:
+        return pd.read_csv(stream, **kwargs)
+
+
+def keys(frame, fields):
+    missing = frame[fields].isna().any(axis=1).sum()
+    duplicates = frame.duplicated(fields).sum()
+    print(f"{fields} • {len(frame):,} rows, {missing} missing keys, {duplicates} duplicates")
+    if missing or duplicates:
+        raise ValueError("Invalid grain. Resolve source keys before aggregating.")
+
+
+def publish(slug, frame, dimensions, measures, raw, *, original=False, **audit):
+    dims, cols = dimensions.split(), measures.split()
+    frame = frame.copy()
+    frame[cols] = frame[cols].apply(pd.to_numeric)
+    if frame[dims + cols].isna().any().any() or not np.isfinite(frame[cols]).all().all():
+        raise ValueError("Missing dimension or non-finite measure")
+    grouped = frame.groupby(dims, as_index=False, observed=True, sort=True)[cols].sum()
+    keys(grouped, dims)
+    grouped[cols] = grouped[cols].round(8)
+    totals = grouped[cols].sum()
+    np.testing.assert_allclose(frame[cols].sum(), totals, rtol=1e-10, atol=1e-5)
+    report = dict(raw=raw, groups=len(grouped), **audit, totals=totals.round(6).to_dict())
+    print(slug, json.dumps(report, ensure_ascii=False))
+    grouped.to_csv(RAW / (slug + ".csv"), index=False)
+    if not original:
+        payload = dict(dimensions=dims, measures=cols, audit=report, rows=grouped.values.tolist())
+        (DATA / (slug + ".json")).write_text(
+            json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n"
+        )
+</code></pre></article>
+</details>
+<details><summary>R</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/r/analyze_ecommerce.R">scripts/r/analyze_ecommerce.R ↗</a></header><pre tabindex="0" aria-label="scripts/r/analyze_ecommerce.R"><code># Run the Python build first, then run from the repository root.
+library(dplyr)
+facts &lt;- read.csv("raw_data/ecommerce.csv", na.strings = "", check.names = FALSE)
+stopifnot(!anyNA(facts), !anyDuplicated(facts[c("month", "state")]))
+
+headline &lt;- summarise(facts,
+  orders = sum(facts$order_count),
+  merchandise = sum(facts$merchandise_total),
+  aov = if (sum(facts$with_items) &gt; 0) (1 * sum(facts$merchandise_total)) / sum(facts$with_items) else NA_real_,
+  ontime = if (sum(facts$eligible) &gt; 0) (100 * sum(facts$on_time)) / sum(facts$eligible) else NA_real_,
+  score = if (sum(facts$reviews) &gt; 0) (1 * sum(facts$score_total)) / sum(facts$reviews) else NA_real_,
+  repeat_pct = if (sum(facts$buyers) &gt; 0) (100 * sum(facts$repeat_buyers)) / sum(facts$buyers) else NA_real_)
+print(as.data.frame(headline), digits = 12)
+# Machine-readable parity check against the dashboard model.
+if (nzchar(Sys.getenv("KPI_OUT"))) write.csv(headline, file.path(Sys.getenv("KPI_OUT"), "ecommerce.csv"), row.names=FALSE)
+# Exploratory variation in order_count across state groups at the exported grain.
+# The interval describes the mean group total, not individual observations.
+groups &lt;- facts |&gt; group_by(state) |&gt; summarise(amount = sum(order_count), .groups = "drop")
+if (nrow(groups) &gt; 1 &amp;&amp; sd(groups$amount) &gt; 0) print(t.test(groups$amount)$conf.int)
+</code></pre></article>
+</details>
+<details><summary>Databricks</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/ecommerce_lakehouse.py">bi/databricks/ecommerce_lakehouse.py ↗</a></header><pre tabindex="0" aria-label="bi/databricks/ecommerce_lakehouse.py"><code># Databricks notebook source
+# Lakeflow Python pipeline. Set target catalog analytics, schema portfolio.
+# Upload the Python extract to the incoming Unity Catalog volume.
+import dlt
+from pyspark.sql import functions as F
+
+# COMMAND ----------
+@dlt.table(name="ecommerce_bronze")
+def bronze():
+    return (spark.read.option("header", True).option("multiLine", True)
+            .option("escape", '"').schema("`month` STRING, `state` STRING, `order_count` DOUBLE, `merchandise_total` DOUBLE, `with_items` DOUBLE, `eligible` DOUBLE, `on_time` DOUBLE, `score_total` DOUBLE, `reviews` DOUBLE, `repeat_buyers` DOUBLE, `buyers` DOUBLE")
+            .csv("/Volumes/analytics/portfolio/incoming/ecommerce.csv"))
+
+# COMMAND ----------
+@dlt.table(name="ecommerce_silver")
+@dlt.expect_or_drop("complete_ecommerce", "`month` IS NOT NULL AND `state` IS NOT NULL AND `order_count` IS NOT NULL AND `merchandise_total` IS NOT NULL AND `with_items` IS NOT NULL AND `eligible` IS NOT NULL AND `on_time` IS NOT NULL AND `score_total` IS NOT NULL AND `reviews` IS NOT NULL AND `repeat_buyers` IS NOT NULL AND `buyers` IS NOT NULL")
+def silver():
+    return dlt.read("ecommerce_bronze").dropDuplicates(['month', 'state'])
+
+# COMMAND ----------
+@dlt.table(name="ecommerce_gold", cluster_by=["state"])
+def gold():
+    return dlt.read("ecommerce_silver").groupBy(*['month', 'state']).agg(
+        F.sum("order_count").alias("order_count"),
+        F.sum("merchandise_total").alias("merchandise_total"),
+        F.sum("with_items").alias("with_items"),
+        F.sum("eligible").alias("eligible"),
+        F.sum("on_time").alias("on_time"),
+        F.sum("score_total").alias("score_total"),
+        F.sum("reviews").alias("reviews"),
+        F.sum("repeat_buyers").alias("repeat_buyers"),
+        F.sum("buyers").alias("buyers"))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/ecommerce_dbsql.sql">bi/databricks/ecommerce_dbsql.sql ↗</a></header><pre tabindex="0" aria-label="bi/databricks/ecommerce_dbsql.sql"><code>-- Run after the pipeline. Use a managed Delta table for a clustered serving copy.
+CREATE OR REPLACE TABLE analytics.portfolio.ecommerce_report
+USING DELTA CLUSTER BY (`state`) AS
+SELECT * FROM analytics.portfolio.ecommerce_gold;
+
+SELECT
+  SUM(`order_count`) AS `Orders`,
+  SUM(`merchandise_total`) AS `Delivered merchandise`,
+  try_divide(1 * SUM(`merchandise_total`), SUM(`with_items`)) AS `Average order value`,
+  try_divide(100 * SUM(`on_time`), SUM(`eligible`)) AS `On-time delivery`,
+  try_divide(1 * SUM(`score_total`), SUM(`reviews`)) AS `Average review`,
+  try_divide(100 * SUM(`repeat_buyers`), SUM(`buyers`)) AS `Repeat customers`
+FROM analytics.portfolio.ecommerce_report;
+
+SELECT `state`,
+  SUM(`order_count`) AS `Orders`,
+  SUM(`merchandise_total`) AS `Delivered merchandise`,
+  try_divide(1 * SUM(`merchandise_total`), SUM(`with_items`)) AS `Average order value`,
+  try_divide(100 * SUM(`on_time`), SUM(`eligible`)) AS `On-time delivery`,
+  try_divide(1 * SUM(`score_total`), SUM(`reviews`)) AS `Average review`,
+  try_divide(100 * SUM(`repeat_buyers`), SUM(`buyers`)) AS `Repeat customers`
+FROM analytics.portfolio.ecommerce_report
+GROUP BY `state` ORDER BY 2 DESC;
+</code></pre></article>
+</details>
+<details><summary>Excel</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/excel/ecommerce.txt">bi/excel/ecommerce.txt ↗</a></header><pre tabindex="0" aria-label="bi/excel/ecommerce.txt"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "ecommerce.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"month", type text}, {"state", type text}, {"order_count", type number}, {"merchandise_total", type number}, {"with_items", type number}, {"eligible", type number}, {"on_time", type number}, {"score_total", type number}, {"reviews", type number}, {"repeat_buyers", type number}, {"buyers", type number}}, "en-US")
+in
+    Typed
+
+Excel 365 · use number format for rates already multiplied by 100
+Orders
+=SUM(Facts[order_count])
+Delivered merchandise
+=SUM(Facts[merchandise_total])
+Average order value
+=IFERROR((1 * SUM(Facts[merchandise_total]))/SUM(Facts[with_items]),"")
+On-time delivery
+=IFERROR((100 * SUM(Facts[on_time]))/SUM(Facts[eligible]),"")
+Average review
+=IFERROR((1 * SUM(Facts[score_total]))/SUM(Facts[reviews]),"")
+Repeat customers
+=IFERROR((100 * SUM(Facts[repeat_buyers]))/SUM(Facts[buyers]),"")
+
+A2 · state list
+=SORT(UNIQUE(Facts[state]))
+B2 · order_count by state
+=SUMIFS(Facts[order_count],Facts[state],A2#)
+D2 · enter a value from A2#, then in E2
+=XLOOKUP(D2,A2#,B2#,"No match")
+</code></pre></article>
+</details>
+<details><summary>Power BI</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/ecommerce_measures.dax">bi/powerbi/ecommerce_measures.dax ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/ecommerce_measures.dax"><code>// Create each measure separately. Percentages are in percentage points.
+KPI Orders = SUM(Facts[order_count])
+
+KPI Delivered merchandise = SUM(Facts[merchandise_total])
+
+KPI Average order value = DIVIDE(1 * SUM(Facts[merchandise_total]), SUM(Facts[with_items]))
+
+KPI On-time delivery = DIVIDE(100 * SUM(Facts[on_time]), SUM(Facts[eligible]))
+
+KPI Average review = DIVIDE(1 * SUM(Facts[score_total]), SUM(Facts[reviews]))
+
+KPI Repeat customers = DIVIDE(100 * SUM(Facts[repeat_buyers]), SUM(Facts[buyers]))
+
+KPI Orders across state = CALCULATE([KPI Orders], REMOVEFILTERS(Facts[state]))
+
+// Calculated column on Facts. Relate it to a marked, contiguous Calendar[Date].
+PeriodStart = IF(Facts[month] &lt;&gt; "Full sample", DATE(VALUE(LEFT(Facts[month],4)), VALUE(RIGHT(Facts[month],2)), 1))
+
+KPI Orders prior year = CALCULATE([KPI Orders], SAMEPERIODLASTYEAR('Calendar'[Date]))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/ecommerce.pq">bi/powerbi/ecommerce.pq ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/ecommerce.pq"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "ecommerce.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"month", type text}, {"state", type text}, {"order_count", type number}, {"merchandise_total", type number}, {"with_items", type number}, {"eligible", type number}, {"on_time", type number}, {"score_total", type number}, {"reviews", type number}, {"repeat_buyers", type number}, {"buyers", type number}}, "en-US")
+in
+    Typed
+</code></pre></article>
+</details>
+<details><summary>Tableau</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/tableau/ecommerce_calculations.txt">bi/tableau/ecommerce_calculations.txt ↗</a></header><pre tabindex="0" aria-label="bi/tableau/ecommerce_calculations.txt"><code>// Connect to ecommerce.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Orders
+SUM([order_count])
+
+// KPI Delivered merchandise
+SUM([merchandise_total])
+
+// KPI Average order value
+IF SUM([with_items]) &gt; 0 THEN (1 * SUM([merchandise_total])) / SUM([with_items]) END
+
+// KPI On-time delivery
+IF SUM([eligible]) &gt; 0 THEN (100 * SUM([on_time])) / SUM([eligible]) END
+
+// KPI Average review
+IF SUM([reviews]) &gt; 0 THEN (1 * SUM([score_total])) / SUM([reviews]) END
+
+// KPI Repeat customers
+IF SUM([buyers]) &gt; 0 THEN (100 * SUM([repeat_buyers])) / SUM([buyers]) END
+
+// order_count by state
+{ FIXED [state] : SUM([order_count]) }
+
+// order_count across all groups
+{ FIXED : SUM([order_count]) }
+</code></pre></article>
+</details>
+</section>
 <section class="methodology" aria-labelledby="methodology-heading" id="methodology"><p class="eyebrow">How to read the figures</p><h2 class="section-heading" id="methodology-heading">Source and methodology</h2><p>Olist Brazilian E-Commerce Public Dataset · 2016–2018</p><ul><li>Purchase year and customer state filter order, delivery and review metrics. State comparison charts use year only; selecting a state highlights it without removing other markets.</li><li>Merchandise value refers to delivered orders, excludes freight and is not revenue or profit. Average order value excludes delivered orders without line-item data.</li><li>On-time rate uses eligible deliveries only. Review score averages available latest reviews; delivery comparisons are observational, not causal.</li><li>Monthly trends show the original 100+ order reporting months (October 2016 to August 2018). Purchase timing and headline order counts include all matching purchases.</li><li>Repeat-customer and cohort metrics always use the full dataset. Cohorts include 500+ customers; month 0 is 100% by construction and blanks are unobserved.</li></ul></section>
 <nav class="breadcrumb" aria-label="More work"><a href="/dashboards/">All dashboards</a><span aria-hidden="true">/</span><a href="/#work">Selected work</a></nav>
 </main>

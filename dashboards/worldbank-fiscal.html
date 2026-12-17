@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sovereign Fiscal Health &amp; Public Debt Benchmarks | Biswajit Mondal</title>
+<meta name="description" content="How does India compare with seven emerging economies on taxation, borrowing, inflation and external debt?"><meta name="theme-color" content="#040711">
+<link rel="canonical" href="https://sciencenerd-des.github.io/dashboards/worldbank-fiscal.html"><link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/dm-sans.woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/dashboard.css">
+<meta property="og:type" content="website"><meta property="og:title" content="Sovereign Fiscal Health &amp; Public Debt Benchmarks"><meta property="og:description" content="How does India compare with seven emerging economies on taxation, borrowing, inflation and external debt?"><meta property="og:url" content="https://sciencenerd-des.github.io/dashboards/worldbank-fiscal.html">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="container site-header-inner">
+<a class="site-brand" href="/" aria-label="Biswajit Mondal home"><img width="59" height="34" src="/assets/mark.svg" alt="BM"></a>
+<span class="location"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25"><circle cx="10" cy="10" r="9"/><ellipse cx="10" cy="10" rx="4" ry="9"/><path d="M1 10h18"/></svg>Kolkata, IN <time id="clock"></time></span>
+<nav class="site-nav" aria-label="Main navigation"><a href="/#work">Work</a><a href="/dashboards/" aria-current="true">Dashboards</a><a href="/#skills">Skills</a><a href="/#approach">Approach</a></nav>
+<a class="contact-link" href="/#contact">Let’s talk <span aria-hidden="true">↗</span></a>
+<button id="menu" type="button" aria-expanded="false" aria-label="Navigation menu" hidden><i></i><i></i></button>
+</div></header>
+<script type="module" src="/assets/site.js"></script>
+<main class="container" id="main" data-dashboard="worldbank-fiscal">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Portfolio</a><span aria-hidden="true">/</span><a href="/dashboards/">Dashboards</a><span aria-hidden="true">/</span><span aria-current="page">Sovereign Fiscal Health &amp; Public Debt Benchmarks</span></nav>
+<header class="dash-hero"><div><p class="eyebrow">11 / Finance &amp; Macro</p><h1>Sovereign Fiscal Health &amp; Public Debt Benchmarks</h1><p>How does India compare with seven emerging economies on taxation, borrowing, inflation and external debt?</p></div><div class="hero-meta"><p class="eyebrow">Dataset</p><strong>World Bank · WDI · 2000–2023</strong><span>Public historical data</span><a href="#code">Jump to code ↓</a><br><a href="#methodology">Source and methodology ↓</a></div></header>
+<p id="dashboard-loading" class="dash-message" role="status">Loading dashboard data…</p>
+<noscript><p class="dash-message">Enable JavaScript to filter and explore this dashboard. Dataset notes are available below.</p></noscript>
+<div id="dashboard-content" hidden>
+<form class="filter-bar" id="dashboard-filters" aria-label="Dashboard filters"></form>
+<p class="filter-status" id="dashboard-status" role="status"></p>
+<p class="filter-note" data-filter-note hidden></p>
+<section aria-labelledby="measures-title"><h2 class="section-heading" id="measures-title">Key measures</h2><p class="chart-desc">Measures update with all three filters.</p><div class="dashboard-kpis" data-kpis></div></section>
+<section aria-labelledby="charts-title"><h2 class="section-heading" id="charts-title">Analysis</h2><div class="dashboard-charts" data-charts></div></section>
+
+<section class="dashboard-extra" aria-label="Detailed results" data-extra hidden></section>
+</div>
+<section id="code" aria-labelledby="code-title"><p class="eyebrow">Reproducible analysis</p>
+<h2 id="code-title" class="section-heading">Code across six tools</h2>
+<p class="chart-desc">Run the Python build from the repository root. The other examples use raw_data/worldbank-fiscal.csv to recreate the full-sample measures. BI files are implementation examples. <a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/README.md">Build instructions</a></p>
+<details><summary>Python</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/build_worldbank-fiscal.py">scripts/build_worldbank-fiscal.py ↗</a></header><pre tabindex="0" aria-label="scripts/build_worldbank-fiscal.py"><code>import json
+from zipfile import ZipFile
+import pandas as pd
+from pipeline import RAW, keys, publish
+
+peers = "IND BRA MEX ZAF IDN CHN TUR ARG".split()
+countries = json.loads((RAW / "countries.json").read_text())[1]
+income = {c["id"]: c["incomeLevel"]["value"] for c in countries}
+labels = {c["id"]: c["name"] for c in countries}
+codes = {
+    "tax": "GC.TAX.TOTL.GD.ZS",
+    "fiscal": "GC.NLD.TOTL.GD.ZS",
+    "inflation": "FP.CPI.TOTL.ZG",
+    "debt": "DT.DOD.DECT.GN.ZS",
+}
+years = list(map(str, range(2000, 2024)))
+series, counts = {}, {}
+for field, code in codes.items():
+    with ZipFile(RAW / (code + ".zip")) as z:
+        (file,) = [f for f in z.namelist() if f.startswith("API_")]
+        assert "_DS2_" in file, "Use WDI, never pooled archives"
+        table = pd.read_csv(z.open(file), skiprows=4)
+    keys(table[table["Country Code"].isin(peers)], ["Country Code"])
+    counts[field] = len(table)
+    series[field] = (
+        table[table["Country Code"].isin(peers)]
+        .set_index("Country Code")
+        .loc[peers, years]
+        .rename_axis(index="iso", columns="year")
+        .stack(future_stack=True)
+    )
+meta, rows = json.loads((RAW / "expense.json").read_text())
+assert str(meta["sourceid"]) == "2" and meta["total"] == len(rows) and meta["pages"] == 1
+counts["expense"] = len(rows)
+expense = pd.DataFrame(rows).rename(columns={"countryiso3code": "iso", "date": "year"})
+expense = expense[expense.iso.isin(peers) &amp; expense.year.isin(years)]
+keys(expense, ["iso", "year"])
+series["expense"] = expense.set_index(["iso", "year"]).value
+d = pd.DataFrame(series).reset_index()
+assert len(d) == len(peers) * len(years)
+d["income"] = d.iso.map(income)
+d["country"] = d.iso.map(labels)
+d["period"] = d.year.map(lambda y: f"{int(y) // 5 * 5}–{min(int(y) // 5 * 5 + 4, 2023)}")
+fields = []
+for name in series:
+    # Store additive numerator and observed count, never impute a missing rate.
+    d[name + "_n"] = d[name].notna().astype(int)
+    d[name] = d[name].fillna(0)
+    fields.extend([name, name + "_n"])
+publish(
+    "worldbank-fiscal",
+    d,
+    "income country period year",
+    " ".join(fields),
+    sum(counts.values()),
+    source_rows=counts,
+    lookup=len(countries),
+    missing_cells=int(len(series) * len(d) - d[fields[1::2]].sum().sum()),
+)
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/pipeline.py">scripts/pipeline.py ↗</a></header><pre tabindex="0" aria-label="scripts/pipeline.py"><code>"""Shared controls. Keep source records and local BI extracts outside the site."""
+
+from pathlib import Path
+from zipfile import ZipFile
+import json
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "raw_data"
+DATA = ROOT / "dashboards/data"
+
+
+def csv(archive, member, **kwargs):
+    with ZipFile(RAW / archive) as bundle, bundle.open(member) as stream:
+        return pd.read_csv(stream, **kwargs)
+
+
+def keys(frame, fields):
+    missing = frame[fields].isna().any(axis=1).sum()
+    duplicates = frame.duplicated(fields).sum()
+    print(f"{fields} • {len(frame):,} rows, {missing} missing keys, {duplicates} duplicates")
+    if missing or duplicates:
+        raise ValueError("Invalid grain. Resolve source keys before aggregating.")
+
+
+def publish(slug, frame, dimensions, measures, raw, *, original=False, **audit):
+    dims, cols = dimensions.split(), measures.split()
+    frame = frame.copy()
+    frame[cols] = frame[cols].apply(pd.to_numeric)
+    if frame[dims + cols].isna().any().any() or not np.isfinite(frame[cols]).all().all():
+        raise ValueError("Missing dimension or non-finite measure")
+    grouped = frame.groupby(dims, as_index=False, observed=True, sort=True)[cols].sum()
+    keys(grouped, dims)
+    grouped[cols] = grouped[cols].round(8)
+    totals = grouped[cols].sum()
+    np.testing.assert_allclose(frame[cols].sum(), totals, rtol=1e-10, atol=1e-5)
+    report = dict(raw=raw, groups=len(grouped), **audit, totals=totals.round(6).to_dict())
+    print(slug, json.dumps(report, ensure_ascii=False))
+    grouped.to_csv(RAW / (slug + ".csv"), index=False)
+    if not original:
+        payload = dict(dimensions=dims, measures=cols, audit=report, rows=grouped.values.tolist())
+        (DATA / (slug + ".json")).write_text(
+            json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n"
+        )
+</code></pre></article>
+</details>
+<details><summary>R</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/r/analyze_worldbank-fiscal.R">scripts/r/analyze_worldbank-fiscal.R ↗</a></header><pre tabindex="0" aria-label="scripts/r/analyze_worldbank-fiscal.R"><code># Run the Python build first, then run from the repository root.
+library(dplyr)
+facts &lt;- read.csv("raw_data/worldbank-fiscal.csv", na.strings = "", check.names = FALSE)
+stopifnot(!anyNA(facts), !anyDuplicated(facts[c("income", "country", "period", "year")]))
+stopifnot(isTRUE(all.equal(sum(facts$tax), 1964.049881, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$tax_n), 140.0, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$fiscal), -374.682643, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$fiscal_n), 110.0, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$inflation), 1602.757218, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$inflation_n), 174.0, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$debt), 6529.015972, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$debt_n), 192.0, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$expense), 2657.271474, tolerance=1e-7)))
+stopifnot(isTRUE(all.equal(sum(facts$expense_n), 109.0, tolerance=1e-7)))
+headline &lt;- summarise(facts,
+  taxes = if (sum(facts$tax_n) &gt; 0) (1 * sum(facts$tax)) / sum(facts$tax_n) else NA_real_,
+  spending = if (sum(facts$expense_n) &gt; 0) (1 * sum(facts$expense)) / sum(facts$expense_n) else NA_real_,
+  budget = if (sum(facts$fiscal_n) &gt; 0) (1 * sum(facts$fiscal)) / sum(facts$fiscal_n) else NA_real_,
+  prices = if (sum(facts$inflation_n) &gt; 0) (1 * sum(facts$inflation)) / sum(facts$inflation_n) else NA_real_,
+  external = if (sum(facts$debt_n) &gt; 0) (1 * sum(facts$debt)) / sum(facts$debt_n) else NA_real_)
+print(as.data.frame(headline), digits = 12)
+# Machine-readable parity check against the dashboard model.
+if (nzchar(Sys.getenv("KPI_OUT"))) write.csv(headline, file.path(Sys.getenv("KPI_OUT"), "worldbank-fiscal.csv"), row.names=FALSE)
+# Exploratory variation in tax across country groups at the exported grain.
+# The interval describes the mean group total, not individual observations.
+groups &lt;- facts |&gt; group_by(country) |&gt; summarise(amount = sum(tax), .groups = "drop")
+if (nrow(groups) &gt; 1 &amp;&amp; sd(groups$amount) &gt; 0) print(t.test(groups$amount)$conf.int)
+</code></pre></article>
+</details>
+<details><summary>Databricks</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/worldbank-fiscal_lakehouse.py">bi/databricks/worldbank-fiscal_lakehouse.py ↗</a></header><pre tabindex="0" aria-label="bi/databricks/worldbank-fiscal_lakehouse.py"><code># Databricks notebook source
+# Lakeflow Python pipeline. Set target catalog analytics, schema portfolio.
+# Upload the Python extract to the incoming Unity Catalog volume.
+import dlt
+from pyspark.sql import functions as F
+
+# COMMAND ----------
+@dlt.table(name="worldbank_fiscal_bronze")
+def bronze():
+    return (spark.read.option("header", True).option("multiLine", True)
+            .option("escape", '"').schema("`income` STRING, `country` STRING, `period` STRING, `year` STRING, `tax` DOUBLE, `tax_n` DOUBLE, `fiscal` DOUBLE, `fiscal_n` DOUBLE, `inflation` DOUBLE, `inflation_n` DOUBLE, `debt` DOUBLE, `debt_n` DOUBLE, `expense` DOUBLE, `expense_n` DOUBLE")
+            .csv("/Volumes/analytics/portfolio/incoming/worldbank-fiscal.csv"))
+
+# COMMAND ----------
+@dlt.table(name="worldbank_fiscal_silver")
+@dlt.expect_or_drop("complete_worldbank_fiscal", "`income` IS NOT NULL AND `country` IS NOT NULL AND `period` IS NOT NULL AND `year` IS NOT NULL AND `tax` IS NOT NULL AND `tax_n` IS NOT NULL AND `fiscal` IS NOT NULL AND `fiscal_n` IS NOT NULL AND `inflation` IS NOT NULL AND `inflation_n` IS NOT NULL AND `debt` IS NOT NULL AND `debt_n` IS NOT NULL AND `expense` IS NOT NULL AND `expense_n` IS NOT NULL")
+def silver():
+    return dlt.read("worldbank_fiscal_bronze").dropDuplicates(['income', 'country', 'period', 'year'])
+
+# COMMAND ----------
+@dlt.table(name="worldbank_fiscal_gold", cluster_by=["country"])
+def gold():
+    return dlt.read("worldbank_fiscal_silver").groupBy(*['income', 'country', 'period', 'year']).agg(
+        F.sum("tax").alias("tax"),
+        F.sum("tax_n").alias("tax_n"),
+        F.sum("fiscal").alias("fiscal"),
+        F.sum("fiscal_n").alias("fiscal_n"),
+        F.sum("inflation").alias("inflation"),
+        F.sum("inflation_n").alias("inflation_n"),
+        F.sum("debt").alias("debt"),
+        F.sum("debt_n").alias("debt_n"),
+        F.sum("expense").alias("expense"),
+        F.sum("expense_n").alias("expense_n"))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/databricks/worldbank-fiscal_dbsql.sql">bi/databricks/worldbank-fiscal_dbsql.sql ↗</a></header><pre tabindex="0" aria-label="bi/databricks/worldbank-fiscal_dbsql.sql"><code>-- Run after the pipeline. Use a managed Delta table for a clustered serving copy.
+CREATE OR REPLACE TABLE analytics.portfolio.worldbank_fiscal_report
+USING DELTA CLUSTER BY (`country`) AS
+SELECT * FROM analytics.portfolio.worldbank_fiscal_gold;
+
+SELECT
+  try_divide(1 * SUM(`tax`), SUM(`tax_n`)) AS `Tax / GDP`,
+  try_divide(1 * SUM(`expense`), SUM(`expense_n`)) AS `Expense / GDP`,
+  try_divide(1 * SUM(`fiscal`), SUM(`fiscal_n`)) AS `Fiscal balance`,
+  try_divide(1 * SUM(`inflation`), SUM(`inflation_n`)) AS `CPI inflation`,
+  try_divide(1 * SUM(`debt`), SUM(`debt_n`)) AS `External debt`
+FROM analytics.portfolio.worldbank_fiscal_report;
+
+SELECT `country`,
+  try_divide(1 * SUM(`tax`), SUM(`tax_n`)) AS `Tax / GDP`,
+  try_divide(1 * SUM(`expense`), SUM(`expense_n`)) AS `Expense / GDP`,
+  try_divide(1 * SUM(`fiscal`), SUM(`fiscal_n`)) AS `Fiscal balance`,
+  try_divide(1 * SUM(`inflation`), SUM(`inflation_n`)) AS `CPI inflation`,
+  try_divide(1 * SUM(`debt`), SUM(`debt_n`)) AS `External debt`
+FROM analytics.portfolio.worldbank_fiscal_report
+GROUP BY `country` ORDER BY 2 DESC;
+</code></pre></article>
+</details>
+<details><summary>Excel</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/excel/worldbank-fiscal.txt">bi/excel/worldbank-fiscal.txt ↗</a></header><pre tabindex="0" aria-label="bi/excel/worldbank-fiscal.txt"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "worldbank-fiscal.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"income", type text}, {"country", type text}, {"period", type text}, {"year", type text}, {"tax", type number}, {"tax_n", type number}, {"fiscal", type number}, {"fiscal_n", type number}, {"inflation", type number}, {"inflation_n", type number}, {"debt", type number}, {"debt_n", type number}, {"expense", type number}, {"expense_n", type number}}, "en-US")
+in
+    Typed
+
+Excel 365 · use number format for rates already multiplied by 100
+Tax / GDP
+=IFERROR((1 * SUM(Facts[tax]))/SUM(Facts[tax_n]),"")
+Expense / GDP
+=IFERROR((1 * SUM(Facts[expense]))/SUM(Facts[expense_n]),"")
+Fiscal balance
+=IFERROR((1 * SUM(Facts[fiscal]))/SUM(Facts[fiscal_n]),"")
+CPI inflation
+=IFERROR((1 * SUM(Facts[inflation]))/SUM(Facts[inflation_n]),"")
+External debt
+=IFERROR((1 * SUM(Facts[debt]))/SUM(Facts[debt_n]),"")
+
+A2 · country list
+=SORT(UNIQUE(Facts[country]))
+B2 · tax by country
+=SUMIFS(Facts[tax],Facts[country],A2#)
+D2 · enter a value from A2#, then in E2
+=XLOOKUP(D2,A2#,B2#,"No match")
+</code></pre></article>
+</details>
+<details><summary>Power BI</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/worldbank-fiscal_measures.dax">bi/powerbi/worldbank-fiscal_measures.dax ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/worldbank-fiscal_measures.dax"><code>// Create each measure separately. Percentages are in percentage points.
+KPI Tax / GDP = DIVIDE(1 * SUM(Facts[tax]), SUM(Facts[tax_n]))
+
+KPI Expense / GDP = DIVIDE(1 * SUM(Facts[expense]), SUM(Facts[expense_n]))
+
+KPI Fiscal balance = DIVIDE(1 * SUM(Facts[fiscal]), SUM(Facts[fiscal_n]))
+
+KPI CPI inflation = DIVIDE(1 * SUM(Facts[inflation]), SUM(Facts[inflation_n]))
+
+KPI External debt = DIVIDE(1 * SUM(Facts[debt]), SUM(Facts[debt_n]))
+
+KPI Tax / GDP across country = CALCULATE([KPI Tax / GDP], REMOVEFILTERS(Facts[country]))
+
+// Calculated column on Facts. Relate it to a marked, contiguous Calendar[Date].
+PeriodStart = DATE(VALUE(Facts[year]), 1, 1)
+
+KPI Tax / GDP prior year = CALCULATE([KPI Tax / GDP], SAMEPERIODLASTYEAR('Calendar'[Date]))
+</code></pre></article>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/powerbi/worldbank-fiscal.pq">bi/powerbi/worldbank-fiscal.pq ↗</a></header><pre tabindex="0" aria-label="bi/powerbi/worldbank-fiscal.pq"><code>// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath &amp; "worldbank-fiscal.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"income", type text}, {"country", type text}, {"period", type text}, {"year", type text}, {"tax", type number}, {"tax_n", type number}, {"fiscal", type number}, {"fiscal_n", type number}, {"inflation", type number}, {"inflation_n", type number}, {"debt", type number}, {"debt_n", type number}, {"expense", type number}, {"expense_n", type number}}, "en-US")
+in
+    Typed
+</code></pre></article>
+</details>
+<details><summary>Tableau</summary>
+<article><header><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/bi/tableau/worldbank-fiscal_calculations.txt">bi/tableau/worldbank-fiscal_calculations.txt ↗</a></header><pre tabindex="0" aria-label="bi/tableau/worldbank-fiscal_calculations.txt"><code>// Connect to worldbank-fiscal.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Tax / GDP
+IF SUM([tax_n]) &gt; 0 THEN (1 * SUM([tax])) / SUM([tax_n]) END
+
+// KPI Expense / GDP
+IF SUM([expense_n]) &gt; 0 THEN (1 * SUM([expense])) / SUM([expense_n]) END
+
+// KPI Fiscal balance
+IF SUM([fiscal_n]) &gt; 0 THEN (1 * SUM([fiscal])) / SUM([fiscal_n]) END
+
+// KPI CPI inflation
+IF SUM([inflation_n]) &gt; 0 THEN (1 * SUM([inflation])) / SUM([inflation_n]) END
+
+// KPI External debt
+IF SUM([debt_n]) &gt; 0 THEN (1 * SUM([debt])) / SUM([debt_n]) END
+
+// tax by country
+{ FIXED [country] : SUM([tax]) }
+
+// tax across all groups
+{ FIXED : SUM([tax]) }
+</code></pre></article>
+</details>
+</section>
+<section class="methodology" aria-labelledby="methodology-heading" id="methodology">
+<p class="eyebrow">How to read the figures</p>
+<h2 class="section-heading" id="methodology-heading">Source and methodology</h2>
+<p><strong>World Bank · WDI · 2000–2023</strong> · 18,620 input rows · 192 dashboard groups</p>
+<p><a href="https://api.worldbank.org/v2/en/indicator/GC.TAX.TOTL.GD.ZS?downloadformat=csv">GC.TAX.TOTL.GD.ZS.zip</a> · <a href="https://api.worldbank.org/v2/en/indicator/GC.NLD.TOTL.GD.ZS?downloadformat=csv">GC.NLD.TOTL.GD.ZS.zip</a> · <a href="https://api.worldbank.org/v2/en/indicator/FP.CPI.TOTL.ZG?downloadformat=csv">FP.CPI.TOTL.ZG.zip</a> · <a href="https://api.worldbank.org/v2/en/indicator/DT.DOD.DECT.GN.ZS?downloadformat=csv">DT.DOD.DECT.GN.ZS.zip</a> · <a href="https://api.worldbank.org/v2/country/all/indicator/GC.XPN.TOTL.GD.ZS?format=json&amp;per_page=30000">expense.json</a> · <a href="https://api.worldbank.org/v2/country?format=json&amp;per_page=400">countries.json</a></p><ul><li>Four 266-row country files for taxes, net lending, CPI inflation and external debt, 17,556 expense country-years and 296 country metadata rows. Select eight peers and 24 years. The 192 country-years have 235 missing indicator cells. Each mean uses its own observed count.</li><li>Negative net lending indicates borrowing. Expense excludes net investment. External debt as a share of GNI includes private liabilities and does not measure sovereign debt alone. Compare the observation counts before interpreting differences.</li></ul>
+<p><strong>License and attribution</strong> · World Development Indicators, CC BY 4.0 subject to third-party exceptions. Income classifications use the country API snapshot.</p>
+<p><a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/scripts/sources.json">Source URLs and snapshot checksums ↗</a> · <a href="https://github.com/sciencenerd-des/sciencenerd-des.github.io/blob/main/assets/models/worldbank-fiscal.js">Chart model ↗</a></p>
+</section>
+<nav class="breadcrumb" aria-label="More work"><a href="/dashboards/">All dashboards</a><span aria-hidden="true">/</span><a href="/#work">Selected work</a></nav>
+</main>
+<footer class="site-footer"><div class="container site-footer-inner"><span>Biswajit Mondal · Kolkata, India</span><nav aria-label="Footer navigation"><a href="/#work">Selected work</a><a href="/#contact">Contact</a><a href="https://github.com/sciencenerd-des">GitHub</a></nav></div></footer>
+<script type="module" src="/assets/dashboard.js"></script>
+</body></html>

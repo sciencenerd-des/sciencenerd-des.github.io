@@ -1,0 +1,27 @@
+// Create a text parameter FolderPath ending in a directory separator.
+// Load the result as Facts.
+let
+    Source = Csv.Document(File.Contents(FolderPath & "himalaya.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    Typed = Table.TransformColumnTypes(Headers, {{"peak", type text}, {"season", type text}, {"decade", type text}, {"year", type text}, {"expeditions", type number}, {"climbers", type number}, {"fatalities", type number}, {"summits", type number}, {"altitude", type number}, {"avalanche", type number}, {"crevasse", type number}, {"disappearance", type number}, {"exhaustion", type number}, {"exposure", type number}, {"fall", type number}, {"rock_ice", type number}, {"icefall", type number}, {"illness", type number}, {"other", type number}, {"unknown", type number}}, "en-US")
+in
+    Typed
+
+Excel 365 · use number format for rates already multiplied by 100
+Expeditions
+=SUM(Facts[expeditions])
+Climbers
+=SUM(Facts[climbers])
+Deaths
+=SUM(Facts[fatalities])
+Fatalities
+=IFERROR((1000 * SUM(Facts[fatalities]))/SUM(Facts[climbers]),"")
+Summit success
+=IFERROR((100 * SUM(Facts[summits]))/SUM(Facts[climbers]),"")
+
+A2 · peak list
+=SORT(UNIQUE(Facts[peak]))
+B2 · expeditions by peak
+=SUMIFS(Facts[expeditions],Facts[peak],A2#)
+D2 · enter a value from A2#, then in E2
+=XLOOKUP(D2,A2#,B2#,"No match")

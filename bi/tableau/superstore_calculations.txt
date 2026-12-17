@@ -1,0 +1,19 @@
+// Connect to superstore.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Order lines
+SUM([lines])
+
+// KPI Sales
+SUM([sales])
+
+// KPI Profit
+SUM([profit])
+
+// KPI Margin
+IF SUM([sales]) > 0 THEN (100 * SUM([profit])) / SUM([sales]) END
+
+// lines by region
+{ FIXED [region] : SUM([lines]) }
+
+// lines across all groups
+{ FIXED : SUM([lines]) }

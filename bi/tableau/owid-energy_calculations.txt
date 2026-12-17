@@ -1,0 +1,19 @@
+// Connect to owid-energy.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Country-years
+SUM([observations])
+
+// KPI CO₂ intensity
+IF SUM([gdp_bn]) > 0 THEN (1 * SUM([co2])) / SUM([gdp_bn]) END
+
+// KPI Renewables
+IF SUM([observations]) > 0 THEN (1 * SUM([renewables])) / SUM([observations]) END
+
+// KPI Nuclear
+IF SUM([observations]) > 0 THEN (1 * SUM([nuclear])) / SUM([observations]) END
+
+// observations by country
+{ FIXED [country] : SUM([observations]) }
+
+// observations across all groups
+{ FIXED : SUM([observations]) }

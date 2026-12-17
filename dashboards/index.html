@@ -3,18 +3,88 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard library | Biswajit Mondal</title>
-<meta name="description" content="Three interactive dashboards for commerce, rental-market and sales decisions, with source notes and downloadable tables."><meta name="theme-color" content="#f5f4ef">
+<meta name="description" content="13 interactive dashboards built with vanilla JavaScript. Filter the data, download tables and compare code across six analytics tools."><meta name="theme-color" content="#040711">
 <link rel="canonical" href="https://sciencenerd-des.github.io/dashboards/"><link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/dm-sans.woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/dashboard.css">
-<meta property="og:type" content="website"><meta property="og:title" content="Dashboard library"><meta property="og:description" content="Three interactive dashboards for commerce, rental-market and sales decisions, with source notes and downloadable tables."><meta property="og:url" content="https://sciencenerd-des.github.io/dashboards/">
+<meta property="og:type" content="website"><meta property="og:title" content="Dashboard library"><meta property="og:description" content="13 interactive dashboards built with vanilla JavaScript. Filter the data, download tables and compare code across six analytics tools."><meta property="og:url" content="https://sciencenerd-des.github.io/dashboards/">
 </head>
-<body>
+<body class="library">
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header"><div class="container site-header-inner">
-<a class="site-brand" href="/"><span class="site-mark" aria-hidden="true">BM</span><span><strong>Biswajit Mondal</strong><small>Analytics &amp; Decision Support</small></span></a>
-<nav class="site-nav" aria-label="Main navigation"><a href="/#work">Work</a><a href="/dashboards/" aria-current="true">Dashboards</a><a href="/#contact">Contact <span aria-hidden="true">↗</span></a></nav>
+<a class="site-brand" href="/" aria-label="Biswajit Mondal home"><img width="59" height="34" src="/assets/mark.svg" alt="BM"></a>
+<span class="location"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.25"><circle cx="10" cy="10" r="9"/><ellipse cx="10" cy="10" rx="4" ry="9"/><path d="M1 10h18"/></svg>Kolkata, IN <time id="clock"></time></span>
+<nav class="site-nav" aria-label="Main navigation"><a href="/#work">Work</a><a href="/dashboards/" aria-current="true">Dashboards</a><a href="/#skills">Skills</a><a href="/#approach">Approach</a></nav>
+<a class="contact-link" href="/#contact">Let’s talk <span aria-hidden="true">↗</span></a>
+<button id="menu" type="button" aria-expanded="false" aria-label="Navigation menu" hidden><i></i><i></i></button>
 </div></header>
-<main class="container" id="main"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Portfolio</a><span aria-hidden="true">/</span><span aria-current="page">Dashboards</span></nav><header class="library-hero"><p class="eyebrow">Portfolio / Analysis lab</p><h1>Dashboard library</h1><p>Three interactive dashboards for commerce, rental-market and sales decisions, with source notes and downloadable tables.</p></header><div class="library-grid"><article class="library-card"><div class="library-figure"><svg viewBox="0 0 320 140" aria-hidden="true"><path stroke="#a8bcac" d="M20 112H300M20 82H300M20 52H300M20 22H300"/><g fill="#185b46"><rect x="28" y="66" width="22" height="46"/><rect x="65" y="54" width="22" height="58"/><rect x="102" y="60" width="22" height="52"/><rect x="139" y="44" width="22" height="68"/><rect x="176" y="49" width="22" height="63"/><rect x="213" y="33" width="22" height="79"/><rect x="250" y="21" width="22" height="91"/></g><path d="M38 76 76 64 113 67 150 53 187 50 224 40 261 29" fill="none" stroke="#a85832" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="library-copy"><p class="eyebrow">01 / Commerce</p><h2>Olist e-commerce</h2><p>Compare order demand, basket value and delivery performance across Brazil. Then look at repeat purchasing separately.</p><a class="button button-secondary" href="/dashboards/ecommerce.html" aria-label="Open dashboard: Olist e-commerce">Open dashboard <span aria-hidden="true">↗</span></a></div></article><article class="library-card"><div class="library-figure"><svg viewBox="0 0 320 140" aria-hidden="true"><path d="M88 10c18 24 6 39 25 50s20 33 15 67M202 13c-13 25 10 24 8 47s-19 40-9 66" fill="none" stroke="#8eab96" stroke-width="11" stroke-linecap="round"/><path d="M28 40h264M28 74h264M28 109h264M70 20v106M155 20v106M251 20v106" stroke="#c2c3a8" stroke-dasharray="4 3"/><g fill="#185b46"><circle cx="148" cy="32" r="8"/><circle cx="170" cy="52" r="6"/><circle cx="141" cy="76" r="10"/><circle cx="178" cy="81" r="6"/><circle cx="163" cy="98" r="9"/><circle cx="187" cy="110" r="5"/></g><circle cx="142" cy="77" r="15" fill="none" stroke="#a85832" stroke-width="2"/></svg></div><div class="library-copy"><p class="eyebrow">02 / Hospitality</p><h2>Seattle short-term rentals</h2><p>Benchmark historical asking prices and supply by ZIP code and room type. Calendar-based value is not realized revenue.</p><a class="button button-secondary" href="/dashboards/airbnb.html" aria-label="Open dashboard: Seattle short-term rentals">Open dashboard <span aria-hidden="true">↗</span></a></div></article><article class="library-card"><div class="library-figure"><svg viewBox="0 0 320 140" aria-hidden="true"><g fill="#185b46"><rect x="23" y="20" width="169" height="15" rx="2"/><rect x="23" y="49" width="144" height="15" rx="2"/><rect x="23" y="78" width="75" height="15" rx="2"/><rect x="23" y="107" width="112" height="15" rx="2"/></g><g fill="#91af9f"><rect x="194" y="20" width="62" height="15" rx="2"/><rect x="169" y="49" width="77" height="15" rx="2"/><rect x="100" y="78" width="105" height="15" rx="2"/><rect x="137" y="107" width="46" height="15" rx="2"/></g><g fill="#a85832"><rect x="258" y="20" width="23" height="15" rx="2"/><rect x="248" y="49" width="18" height="15" rx="2"/><rect x="207" y="78" width="34" height="15" rx="2"/><rect x="185" y="107" width="26" height="15" rx="2"/></g></svg></div><div class="library-copy"><p class="eyebrow">03 / Market intelligence</p><h2>Video game sales</h2><p>Compare reported unit sales across regions, platforms and genres. The data shows historical catalog performance, not a forecast.</p><a class="button button-secondary" href="/dashboards/videogames.html" aria-label="Open dashboard: Video game sales">Open dashboard <span aria-hidden="true">↗</span></a></div></article></div><p class="library-note">Each dashboard uses a public historical dataset. The source notes explain what the numbers measure, what they leave out, and which comparisons are valid.</p></main>
+<script type="module" src="/assets/site.js"></script>
+<main class="container" id="main"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Portfolio</a><span aria-hidden="true">/</span><span aria-current="page">Dashboards</span></nav><header class="library-hero"><p class="eyebrow">Biswajit Mondal &nbsp; / &nbsp; Data analysis</p><h1>Dashboard library<span>.</span></h1><p>13 interactive dashboards built with vanilla JavaScript. Filter the data, download tables and compare code across six analytics tools.</p><label class="search" hidden><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M12 12l6 6"/></svg><input type="search" placeholder="Find a dashboard" aria-label="Find a dashboard"></label></header><div id="domains" role="group" aria-label="Filter by domain" hidden><button type="button" value="all">All</button><button type="button" value="0">Commercial</button><button type="button" value="1">Finance &amp; Macro</button><button type="button" value="2">Operations &amp; Supply Chain</button><button type="button" value="3">Public &amp; Risk</button><output aria-live="polite"></output></div><div class="library-grid"><article class="library-card" data-domain="0">
+<div class="library-figure"><svg viewBox="0 0 320 140" aria-hidden="true" data-series="265,750,1653,2546,2303,3546,3135,3872,4193,4150,4478,7289,5513,7069,6555,7003,6798,6749,6099,6159,6351" data-preview="ecommerce"></svg></div>
+<div class="library-copy"><p class="eyebrow">01 / Commercial</p>
+<h2>Olist e-commerce</h2><p>Compare order demand and delivery outcomes across Brazil, then track repeat buying by customer cohort.</p>
+<a class="button button-secondary" href="/dashboards/ecommerce.html" aria-label="Open dashboard: Olist e-commerce">Open dashboard <span aria-hidden="true">↗</span></a></div></article>
+<article class="library-card" data-domain="0">
+<div class="library-figure"><svg viewBox="0 0 320 140" aria-hidden="true" data-series="4720661.0,3750388.0,3502881.0,3746663.0,3762168.0,3728448.0,4335102.0,4105883.0,3596335.0,3462724.0,3160277.0,3013613.0,181669.0" data-preview="airbnb"></svg></div>
+<div class="library-copy"><p class="eyebrow">02 / Commercial</p>
+<h2>Seattle short-term rentals</h2><p>Compare asking prices and supply by ZIP code, bedroom count and room type.</p>
+<a class="button button-secondary" href="/dashboards/airbnb.html" aria-label="Open dashboard: Seattle short-term rentals">Open dashboard <span aria-hidden="true">↗</span></a></div></article>
+<article class="library-card" data-domain="0">
+<div class="library-figure"><svg viewBox="0 0 320 140" aria-hidden="true" data-series="1722.88,1309.24,1026.2,923.84,829.15,797.62,726.77,444.05,390.16,242.22,234.8,173.43" data-preview="videogames"></svg></div>
+<div class="library-copy"><p class="eyebrow">03 / Commercial</p>
+<h2>Video game sales</h2><p>Track reported unit sales by platform, region, publisher and release year.</p>
+<a class="button button-secondary" href="/dashboards/videogames.html" aria-label="Open dashboard: Video game sales">Open dashboard <span aria-hidden="true">↗</span></a></div></article>
+<article class="library-card" data-domain="3">
+<div class="library-figure"><svg viewBox="0 0 320 140" aria-hidden="true" data-series="13,3,170,425,79,1613,1924,5678,13004,16442,24037,28705,13942" data-preview="himalaya"></svg></div>
+<div class="library-copy"><p class="eyebrow">04 / Public &amp; Risk</p>
+<h2>Himalayan Expeditions Safety &amp; Seasonality</h2><p>How do fatality rates, hazards and summit success vary across peaks, seasons and decades?</p>
+<a class="button button-secondary" href="/dashboards/himalaya.html" aria-label="Open dashboard: Himalayan Expeditions Safety &amp; Seasonality">Open dashboard <span aria-hidden="true">↗</span></a></div></article>
+<article class="library-card" data-domain="1">
+<div class="library-figure"><svg viewBox="0 0 320 140" aria-hidden="true" data-series="249801.18,305948.28,300384.32,314388.61,310321.02,262274.3,275835.27,303507.85,330058.64,313341.14,291789.46,421984.37" data-preview="india-trade"></svg></div>
+<div class="library-copy"><p class="eyebrow">05 / Finance &amp; Macro</p>
+<h2>India Merchandise Trade &amp; Commodity Concentration</h2><p>Which partners and HS chapters account for export concentration, import reliance and trade deficits?</p>
+<a class="button button-secondary" href="/dashboards/india-trade.html" aria-label="Open dashboard: India Merchandise Trade &amp; Commodity Concentration">Open dashboard <span aria-hidden="true">↗</span></a></div></article>
+<article class="library-card" data-domain="0">
+<div class="library-figure"><svg viewBox="0 0 320 140" aria-hidden="true" data-series="330007.054,328449.103,223843.608,206965.532,203412.733,189238.631,167380.318,149528.03,114879.9963,107532.161,91705.164,78479.206" data-preview="superstore"></svg></div>
+<div class="library-copy"><p class="eyebrow">06 / Commercial</p>
+<h2>Commercial Margin &amp; Discount Sensitivity</h2><p>Which regions and sub-categories lose margin despite high sales? Compare profit across discount bands.</p>
+<a class="button button-secondary" href="/dashboards/superstore.html" aria-label="Open dashboard: Commercial Margin &amp; Discount Sensitivity">Open dashboard <span aria-hidden="true">↗</span></a></div></article>
+<article class="library-card" data-domain="3">
+<div class="library-figure"><svg viewBox="0 0 320 140" aria-hidden="true" data-series="107642,10943,9355,7470,5049,2288,2203,1148,1064" data-preview="cfpb-complaints"></svg></div>
+<div class="library-copy"><p class="eyebrow">07 / Public &amp; Risk</p>
+<h2>Consumer Financial Complaints &amp; Resolution SLA</h2><p>Which products and recurring issues account for slow responses and monetary relief?</p>
+<a class="button button-secondary" href="/dashboards/cfpb-complaints.html" aria-label="Open dashboard: Consumer Financial Complaints &amp; Resolution SLA">Open dashboard <span aria-hidden="true">↗</span></a></div></article>
+<article class="library-card" data-domain="2">
+<div class="library-figure"><svg viewBox="0 0 320 140" aria-hidden="true" data-series="10355531.0,5575709.0,8922417.0,7997262.0,12875243.0,11642182.0,15486710.0,11292440.0,5877440.0,5187832.0,5672829.0,9585044.0" data-preview="flight-delays"></svg></div>
+<div class="library-copy"><p class="eyebrow">08 / Operations &amp; Supply Chain</p>
+<h2>US Airline On-Time Performance &amp; Delay Attribution</h2><p>How much delay is attributed to carrier operations and late aircraft versus weather and airspace constraints?</p>
+<a class="button button-secondary" href="/dashboards/flight-delays.html" aria-label="Open dashboard: US Airline On-Time Performance &amp; Delay Attribution">Open dashboard <span aria-hidden="true">↗</span></a></div></article>
+<article class="library-card" data-domain="2">
+<div class="library-figure"><svg viewBox="0 0 320 140" aria-hidden="true" data-series="152813,103340,70798,46066,30855,34106,78158,162561,228979,251024,267857,287733,313096,323194,347116,358315,364659,400717,423620,367519,322178,323016,290134,223071" data-preview="nyc-taxi"></svg></div>
+<div class="library-copy"><p class="eyebrow">09 / Operations &amp; Supply Chain</p>
+<h2>NYC Taxi Trip Economics &amp; Peak Utilization</h2><p>How do meter fares per mile, recorded tips and pickup demand vary by borough, payment and hour?</p>
+<a class="button button-secondary" href="/dashboards/nyc-taxi.html" aria-label="Open dashboard: NYC Taxi Trip Economics &amp; Peak Utilization">Open dashboard <span aria-hidden="true">↗</span></a></div></article>
+<article class="library-card" data-domain="1">
+<div class="library-figure"><svg viewBox="0 0 320 140" aria-hidden="true" data-series="8.93508,9.08231,9.14,9.14923,9.00577,9.06323,8.96738,8.77154,8.79677,8.90108,8.77392,8.38762,8.40646,8.29231,8.56892,8.726,8.99562,9.15469,9.456,9.69108,9.80985,10.16669,10.30777,10.62662,11.04369,11.50292,12.15346,12.51069,13.45208,14.03592,15.745,15.47615,16.40754" data-preview="owid-energy"></svg></div>
+<div class="library-copy"><p class="eyebrow">10 / Finance &amp; Macro</p>
+<h2>Global Energy Mix &amp; CO₂ Intensity Transition</h2><p>Where is output growing faster than emissions, and how have renewable and nuclear shares changed?</p>
+<a class="button button-secondary" href="/dashboards/owid-energy.html" aria-label="Open dashboard: Global Energy Mix &amp; CO₂ Intensity Transition">Open dashboard <span aria-hidden="true">↗</span></a></div></article>
+<article class="library-card" data-domain="1">
+<div class="library-figure"><svg viewBox="0 0 320 140" aria-hidden="true" data-series="38.16371,40.49834,51.95166,45.47298,39.924,31.37531,27.42268,26.09254,24.53074,27.30797,26.06344,25.18952,27.85793,29.56682,31.6457,32.54864,34.02982,34.99901,37.65934,39.46716,43.27266,36.68365,33.13735,31.26602" data-preview="worldbank-fiscal"></svg></div>
+<div class="library-copy"><p class="eyebrow">11 / Finance &amp; Macro</p>
+<h2>Sovereign Fiscal Health &amp; Public Debt Benchmarks</h2><p>How does India compare with seven emerging economies on taxation, borrowing, inflation and external debt?</p>
+<a class="button button-secondary" href="/dashboards/worldbank-fiscal.html" aria-label="Open dashboard: Sovereign Fiscal Health &amp; Public Debt Benchmarks">Open dashboard <span aria-hidden="true">↗</span></a></div></article>
+<article class="library-card" data-domain="2">
+<div class="library-figure"><svg viewBox="0 0 320 140" aria-hidden="true" data-series="36623,26825,18198,7949,5375,1377,1103,806,290,229,202" data-preview="supply-chain"></svg></div>
+<div class="library-copy"><p class="eyebrow">12 / Operations &amp; Supply Chain</p>
+<h2>Global Supply Chain Fulfillment &amp; Late-Delivery Risk</h2><p>Where do shipping schedules slip, and which markets and departments account for late deliveries?</p>
+<a class="button button-secondary" href="/dashboards/supply-chain.html" aria-label="Open dashboard: Global Supply Chain Fulfillment &amp; Late-Delivery Risk">Open dashboard <span aria-hidden="true">↗</span></a></div></article>
+<article class="library-card" data-domain="3">
+<div class="library-figure"><svg viewBox="0 0 320 140" aria-hidden="true" data-series="161,691,1657,3775,9685,17256,22483,26068,17197,2793" data-preview="hospital-readmissions"></svg></div>
+<div class="library-copy"><p class="eyebrow">13 / Public &amp; Risk</p>
+<h2>Hospital Utilization &amp; 30-Day Readmission Drivers</h2><p>How does early readmission vary with length of stay, admission source and prior inpatient visits?</p>
+<a class="button button-secondary" href="/dashboards/hospital-readmissions.html" aria-label="Open dashboard: Hospital Utilization &amp; 30-Day Readmission Drivers">Open dashboard <span aria-hidden="true">↗</span></a></div></article></div><p class="library-note">The library includes historical public data and the fictional Superstore benchmark. The source notes explain what the numbers measure, what they leave out, and which comparisons are valid.</p></main>
 <footer class="site-footer"><div class="container site-footer-inner"><span>Biswajit Mondal · Kolkata, India</span><nav aria-label="Footer navigation"><a href="/#work">Selected work</a><a href="/#contact">Contact</a><a href="https://github.com/sciencenerd-des">GitHub</a></nav></div></footer>
 
+<script type="module" src="/assets/library.js"></script>
 </body></html>

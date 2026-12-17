@@ -1,0 +1,15 @@
+// Create each measure separately. Percentages are in percentage points.
+KPI Delay minutes = SUM(Facts[minutes])
+
+KPI Operational = SUM(Facts[operational])
+
+KPI External = SUM(Facts[external])
+
+KPI Operational share = DIVIDE(100 * SUM(Facts[operational]), SUM(Facts[minutes]))
+
+KPI Delay minutes across carrier = CALCULATE([KPI Delay minutes], REMOVEFILTERS(Facts[carrier]))
+
+// Calculated column on Facts. Relate it to a marked, contiguous Calendar[Date].
+PeriodStart = DATE(VALUE(LEFT(Facts[month],4)), VALUE(RIGHT(Facts[month],2)), 1)
+
+KPI Delay minutes prior year = CALCULATE([KPI Delay minutes], SAMEPERIODLASTYEAR('Calendar'[Date]))

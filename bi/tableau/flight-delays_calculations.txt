@@ -1,0 +1,19 @@
+// Connect to flight-delays.csv. Keep dimensions as strings. Create one field per block.
+// Use context filters for selections that must affect FIXED totals.
+// KPI Delay minutes
+SUM([minutes])
+
+// KPI Operational
+SUM([operational])
+
+// KPI External
+SUM([external])
+
+// KPI Operational share
+IF SUM([minutes]) > 0 THEN (100 * SUM([operational])) / SUM([minutes]) END
+
+// minutes by carrier
+{ FIXED [carrier] : SUM([minutes]) }
+
+// minutes across all groups
+{ FIXED : SUM([minutes]) }

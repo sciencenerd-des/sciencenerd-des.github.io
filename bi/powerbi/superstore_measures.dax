@@ -1,0 +1,15 @@
+// Create each measure separately. Percentages are in percentage points.
+KPI Order lines = SUM(Facts[lines])
+
+KPI Sales = SUM(Facts[sales])
+
+KPI Profit = SUM(Facts[profit])
+
+KPI Margin = DIVIDE(100 * SUM(Facts[profit]), SUM(Facts[sales]))
+
+KPI Order lines across region = CALCULATE([KPI Order lines], REMOVEFILTERS(Facts[region]))
+
+// Calculated column on Facts. Relate it to a marked, contiguous Calendar[Date].
+PeriodStart = DATE(VALUE(Facts[year]), 1, 1)
+
+KPI Order lines prior year = CALCULATE([KPI Order lines], SAMEPERIODLASTYEAR('Calendar'[Date]))

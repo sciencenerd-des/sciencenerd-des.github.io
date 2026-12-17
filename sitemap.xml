@@ -30,4 +30,14 @@
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
+  <url><loc>https://sciencenerd-des.github.io/dashboards/himalaya.html</loc></url>
+  <url><loc>https://sciencenerd-des.github.io/dashboards/india-trade.html</loc></url>
+  <url><loc>https://sciencenerd-des.github.io/dashboards/superstore.html</loc></url>
+  <url><loc>https://sciencenerd-des.github.io/dashboards/cfpb-complaints.html</loc></url>
+  <url><loc>https://sciencenerd-des.github.io/dashboards/flight-delays.html</loc></url>
+  <url><loc>https://sciencenerd-des.github.io/dashboards/nyc-taxi.html</loc></url>
+  <url><loc>https://sciencenerd-des.github.io/dashboards/owid-energy.html</loc></url>
+  <url><loc>https://sciencenerd-des.github.io/dashboards/worldbank-fiscal.html</loc></url>
+  <url><loc>https://sciencenerd-des.github.io/dashboards/supply-chain.html</loc></url>
+  <url><loc>https://sciencenerd-des.github.io/dashboards/hospital-readmissions.html</loc></url>
 </urlset>

@@ -1,0 +1,17 @@
+// Create each measure separately. Percentages are in percentage points.
+KPI Order lines = SUM(Facts[lines])
+
+KPI Late lines = SUM(Facts[late])
+
+KPI Late share = DIVIDE(100 * SUM(Facts[late]), SUM(Facts[lines]))
+
+KPI Time to ship = DIVIDE(1 * SUM(Facts[actual]), SUM(Facts[lines]))
+
+KPI Slippage = DIVIDE(1 * SUM(Facts[slip]), SUM(Facts[lines]))
+
+KPI Order lines across market = CALCULATE([KPI Order lines], REMOVEFILTERS(Facts[market]))
+
+// Calculated column on Facts. Relate it to a marked, contiguous Calendar[Date].
+PeriodStart = DATE(VALUE(Facts[year]), 1, 1)
+
+KPI Order lines prior year = CALCULATE([KPI Order lines], SAMEPERIODLASTYEAR('Calendar'[Date]))

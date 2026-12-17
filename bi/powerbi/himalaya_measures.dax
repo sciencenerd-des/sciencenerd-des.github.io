@@ -1,0 +1,17 @@
+// Create each measure separately. Percentages are in percentage points.
+KPI Expeditions = SUM(Facts[expeditions])
+
+KPI Climbers = SUM(Facts[climbers])
+
+KPI Deaths = SUM(Facts[fatalities])
+
+KPI Fatalities = DIVIDE(1000 * SUM(Facts[fatalities]), SUM(Facts[climbers]))
+
+KPI Summit success = DIVIDE(100 * SUM(Facts[summits]), SUM(Facts[climbers]))
+
+KPI Expeditions across peak = CALCULATE([KPI Expeditions], REMOVEFILTERS(Facts[peak]))
+
+// Calculated column on Facts. Relate it to a marked, contiguous Calendar[Date].
+PeriodStart = DATE(VALUE(Facts[year]), 1, 1)
+
+KPI Expeditions prior year = CALCULATE([KPI Expeditions], SAMEPERIODLASTYEAR('Calendar'[Date]))

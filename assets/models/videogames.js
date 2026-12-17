@@ -96,9 +96,9 @@ function model([d, f], values = {}) {
   const trendYears = yearRange(from, Math.min(to, 2016));
   const leadGenres = Array.from(trendRows, ([id, byYear]) => [f.genres[id], Array.from(byYear.values()).reduce((a, b) => a + b, 0), id]).sort(bySales);
   const compareGenres = genre == null ? leadGenres.slice(0, 3).map(x => x[2]) : [genre];
-  const lineColors = ['#a85832', '#3f7887', '#827442'];
+  const lineColors = ['#6ee7ff', '#b5a3ff', '#eef6ff'];
   const trendSeries = [
-    { name: marketName + ' · all genres', color: '#185b46', values: trendYears.map(y => yearSet.has(y) ? yearTotals.get(y) : null) },
+    { name: marketName + ' · all genres', color: '#559aff', values: trendYears.map(y => yearSet.has(y) ? yearTotals.get(y) : null) },
     ...compareGenres.map((id, i) => ({
       name: f.genres[id], color: lineColors[i], values: trendYears.map(y => trendRows.get(id)?.get(y) ?? null),
     })),

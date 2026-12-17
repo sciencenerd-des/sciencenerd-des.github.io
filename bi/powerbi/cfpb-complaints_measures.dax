@@ -1,0 +1,15 @@
+// Create each measure separately. Percentages are in percentage points.
+KPI Complaints = SUM(Facts[complaints])
+
+KPI Untimely = SUM(Facts[late])
+
+KPI Untimely rate = DIVIDE(100 * SUM(Facts[late]), SUM(Facts[complaints]))
+
+KPI Monetary relief = DIVIDE(100 * SUM(Facts[relief]), SUM(Facts[complaints]))
+
+KPI Complaints across product = CALCULATE([KPI Complaints], REMOVEFILTERS(Facts[product]))
+
+// Calculated column on Facts. Relate it to a marked, contiguous Calendar[Date].
+PeriodStart = DATE(VALUE(Facts[year]), 1, 1)
+
+KPI Complaints prior year = CALCULATE([KPI Complaints], SAMEPERIODLASTYEAR('Calendar'[Date]))

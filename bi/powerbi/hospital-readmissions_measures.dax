@@ -1,0 +1,14 @@
+// Create each measure separately. Percentages are in percentage points.
+KPI Encounters = SUM(Facts[encounters])
+
+KPI Early returns = SUM(Facts[returns])
+
+KPI Readmission rate = DIVIDE(100 * SUM(Facts[returns]), SUM(Facts[encounters]))
+
+KPI Length of stay = DIVIDE(1 * SUM(Facts[days]), SUM(Facts[encounters]))
+
+KPI Encounters across age = CALCULATE([KPI Encounters], REMOVEFILTERS(Facts[age]))
+
+// No dated observations. For versioned snapshots only, relate an actual
+// ingestion date to a marked Calendar[Date]. A single snapshot has no prior period.
+KPI Encounters previous snapshot month = CALCULATE([KPI Encounters], DATEADD('Calendar'[Date], -1, MONTH))

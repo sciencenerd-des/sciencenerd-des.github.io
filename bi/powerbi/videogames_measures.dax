@@ -1,0 +1,18 @@
+// Create each measure separately. Percentages are in percentage points.
+KPI Release records = SUM(Facts[releases])
+
+KPI Global unit sales = SUM(Facts[units])
+
+KPI Platforms = SUM(Facts[platform_flag])
+
+KPI Listed publishers = SUM(Facts[publisher_flag])
+
+KPI Dated releases = SUM(Facts[dated_flag])
+
+KPI Leading release sales = SUM(Facts[leader_units])
+
+KPI Release records across platform = CALCULATE([KPI Release records], REMOVEFILTERS(Facts[platform]))
+
+// No dated observations. For versioned snapshots only, relate an actual
+// ingestion date to a marked Calendar[Date]. A single snapshot has no prior period.
+KPI Release records previous snapshot month = CALCULATE([KPI Release records], DATEADD('Calendar'[Date], -1, MONTH))
