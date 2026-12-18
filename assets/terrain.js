@@ -13,7 +13,9 @@ const marker = scene.querySelector('.peak-marker');
 const context = canvas.getContext('2d');
 const pause = scene.querySelector('#motion');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-let playing = !motion.matches;
+const smallScreen = matchMedia('(max-width: 740px)');
+const shouldAutoplay = () => !motion.matches && !smallScreen.matches;
+let playing = shouldAutoplay();
 let index = 0, active, pointer = 0, rotation = 0, elapsed = 0, last = 0, frame;
 let visible = true;
 const samples = new Map();
@@ -41,7 +43,8 @@ async function load(peak) {
 
 function resize(){
   // Keep point density stable, including Retina screens and narrow phones.
-  const density=Math.min(3,950/Math.max(1,canvas.clientWidth));
+  const budget=smallScreen.matches?600:950;
+  const density=Math.min(3,budget/Math.max(1,canvas.clientWidth));
   canvas.width=Math.round(canvas.clientWidth*density);
   canvas.height=Math.round(canvas.clientHeight*density);
   draw();
@@ -146,7 +149,8 @@ async function init(){
   new ResizeObserver(resize).observe(canvas);
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;start()}).observe(scene);
   document.addEventListener('visibilitychange',start);
-  motion.addEventListener('change',()=>setPlaying(!motion.matches));
+  motion.addEventListener('change',()=>setPlaying(shouldAutoplay()));
+  smallScreen.addEventListener('change',()=>{setPlaying(shouldAutoplay());resize()});
   scene.addEventListener('pointermove',e=>{
     const box=scene.getBoundingClientRect();
     pointer=((e.clientX-box.left)/box.width-.5)*.46;
