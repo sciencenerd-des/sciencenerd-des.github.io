@@ -31,6 +31,10 @@ Scope the [Cloudflare GitHub App](https://developers.cloudflare.com/pages/config
 
 Wait for the production deployment to show successful, then use its public URL and check that `/deployment.json` reports the intended commit. Add the verified base URL as the non-secret GitHub Actions repository variable `PORTFOLIO_PRODUCTION_URL` for the optional release smoke job. Do not use a provisional or pending custom domain.
 
+## Optional Vercel project
+
+`vercel.json` tells Vercel to treat this repository as a static site: Framework Preset **Other** (`"framework": null`), no install step, build command `python3 scripts/build_pages.py`, output directory `dist`, and the same security headers as `_headers`. Without it, Vercel sees the `.py` build scripts, picks the **Python** preset and fails with `PYTHON_ENTRYPOINT_NOT_FOUND`, because the site has no Python server. The build reads `VERCEL_GIT_COMMIT_SHA` for `/deployment.json`. Vercel's Hobby plan is for personal, non-commercial use; check its terms before serving paid offers from it.
+
 ## Local development and release validation
 
 Run from the repository root:

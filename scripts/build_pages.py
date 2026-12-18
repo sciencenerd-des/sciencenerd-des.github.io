@@ -1,4 +1,4 @@
-"""Stage only the portfolio's published, reviewed files for Cloudflare Pages."""
+"""Stage only the portfolio's published, reviewed files for Cloudflare Pages or Vercel."""
 
 import json
 import os
@@ -78,6 +78,7 @@ PUBLIC_FILES += tuple(
 def build():
     commit = (
         os.environ.get("CF_PAGES_COMMIT_SHA")
+        or os.environ.get("VERCEL_GIT_COMMIT_SHA")
         or subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     )
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
