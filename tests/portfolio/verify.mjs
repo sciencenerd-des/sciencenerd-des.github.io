@@ -486,6 +486,36 @@ try {
     assert.equal(await page.locator('#filter-peak').inputValue(),'Annapurna I · ANN1');
     assert.deepEqual([...errors,...requests],[]);
   }));
+  await check('Terrain: static first on mobile with working play and pause',async()=>{
+    const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'no-preference'});
+    try {
+      const page=await context.newPage();
+      await goto(page,'/');
+      const play=page.getByRole('button',{name:'Play terrain animation'});
+      await play.waitFor({timeout:9000});
+      const frame=()=>page.locator('canvas').evaluate(c=>{
+        const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+        let total=0;
+        for(let i=0;i<pixels.length;i+=64)total+=pixels[i];
+        return total;
+      });
+      const initial=await frame();
+      assert.ok(initial>0);
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      assert.equal(await frame(),initial);
+      await play.click();
+      await page.waitForFunction(start=>{
+        const c=document.querySelector('canvas'), data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+        let total=0;
+        for(let i=0;i<data.length;i+=64)total+=data[i];
+        return total!==start;
+      },initial,{timeout:3500});
+      await page.getByRole('button',{name:'Pause terrain animation'}).click();
+      await play.waitFor();
+      await page.getByRole('button',{name:'Next peak'}).click();
+      await page.locator('#peak-name').filter({hasText:'Ama Dablam'}).waitFor({state:'attached',timeout:6000});
+    } finally { await context.close(); }
+  });
   await check('Redesign: mobile menu, case studies and six-tool comparison',()=>withPage(390,844,async(page,errors,requests)=>{
     await goto(page,'/');
     const menu=page.getByRole('button',{name:'Navigation menu'});
